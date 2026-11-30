@@ -3,6 +3,8 @@
         @lang('dam::app.admin.dam.asset.edit.title')
     </x-slot:title>
 
+    @include('dam::components.download-script')
+
     <x-slot:entityName>
         asset
     </x-slot>
@@ -970,7 +972,7 @@
 
                         this.$refs.svgCustomDownloadModal.close();
 
-                        window.open(downloadLink, '_self');
+                        window.damStartDownload(downloadLink);
                     },
                     customDownloadModel() {
                         this.$refs.assetCustomDownloadModal.toggle();
@@ -999,12 +1001,12 @@
 
                         this.$refs.assetCustomDownloadModal.close();
 
-                        window.open(downloadLink, '_self');
+                        window.damStartDownload(downloadLink);
                     },
                     downloadItem() {
                         let downloadLink = `{{ route('admin.dam.assets.download', ':id') }}`.replace(':id', this.selectedItem.id);
 
-                        window.open(downloadLink, '_self');
+                        window.damStartDownload(downloadLink);
                     },
                 },
 

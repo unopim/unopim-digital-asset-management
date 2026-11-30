@@ -221,7 +221,7 @@ app.component('v-dam-explorer-ctx', {
         preview()     { this.$emitter.emit('dam-open-preview', this.item.id); this.close(); },
         edit()        { this.$navigate(`{{ route('admin.dam.assets.edit', ':id') }}`.replace(':id', this.item.id)); },
         renameAsset() { this.$emitter.emit(`dam:explorer-rename-asset:${this.tabId}`, { asset: this.item }); this.close(); },
-        download()    { window.open(`{{ route('admin.dam.assets.download', ':id') }}`.replace(':id', this.item.id), '_self'); this.close(); },
+        download()    { window.damStartDownload(`{{ route('admin.dam.assets.download', ':id') }}`.replace(':id', this.item.id)); this.close(); },
         ctxRefresh(delayed = false) {
             this.$emitter.emit(`dam:explorer-ctx-refresh:${this.tabId}`);
             if (delayed) setTimeout(() => this.$emitter.emit(`dam:explorer-ctx-refresh:${this.tabId}`), 800);
