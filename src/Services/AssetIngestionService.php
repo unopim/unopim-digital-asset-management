@@ -12,6 +12,8 @@ use Webkul\DAM\Helpers\AssetHelper;
 use Webkul\DAM\Jobs\ProcessAssetUpload;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\Directory;
+use Webkul\DAM\Models\UploadBatch;
+use Webkul\DAM\Models\UploadTracker;
 
 class AssetIngestionService
 {
@@ -31,6 +33,7 @@ class AssetIngestionService
         string $conflictStrategy,
         bool $autoTag,
         array $extraDirectoryNames = [],
+        ?UploadTracker $tracker = null,
     ): IngestResult {
         $disk = Directory::getAssetDisk();
 
@@ -96,9 +99,27 @@ class AssetIngestionService
             throw $e;
         }
 
-        ProcessAssetUpload::dispatch($asset->id, null, $autoTag, userId: auth()->id())->afterCommit();
+        $batchId = $tracker ? $this->addToTracker($tracker, $asset) : null;
+
+        ProcessAssetUpload::dispatch($asset->id, $batchId, $autoTag, userId: auth()->id())->afterCommit();
 
         return new IngestResult($status, $asset);
+    }
+
+    /**
+     * Files sharing a tracker share one AI tagging Job Tracker entry.
+     */
+    protected function addToTracker(UploadTracker $tracker, Asset $asset): int
+    {
+        $batch = UploadBatch::create([
+            'upload_tracker_id' => $tracker->id,
+            'asset_id'          => $asset->id,
+            'state'             => UploadBatch::STATE_PENDING,
+        ]);
+
+        UploadTracker::whereKey($tracker->id)->increment('total_files');
+
+        return $batch->id;
     }
 
     /**

@@ -4,10 +4,15 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Webkul\AiAgent\Http\Client\AiApiClient;
+use Webkul\DAM\Helpers\Importers\Asset\Importer;
 use Webkul\DAM\Models\Directory;
 use Webkul\DAM\Models\UploadTracker;
 use Webkul\DataTransfer\Helpers\AbstractJob;
+use Webkul\DataTransfer\Helpers\Error;
+use Webkul\DataTransfer\Helpers\Import;
+use Webkul\DataTransfer\Models\JobInstances;
 use Webkul\DataTransfer\Models\JobTrack;
+use Webkul\DataTransfer\Models\JobTrackBatch;
 use Webkul\MagicAI\Models\MagicAIPlatform;
 
 beforeEach(function () {
@@ -114,4 +119,38 @@ it('keeps a single-image upload as one standalone Job Tracker entry without an e
     expect($jobs)->toHaveCount(1);
     expect($jobs->first()->state)->toBe(AbstractJob::STATE_COMPLETED);
     expect(UploadTracker::count())->toBe($trackersBefore);
+});
+
+it('groups AI tagging of an asset import across its batches into one Job Tracker entry', function () {
+    Storage::fake('local');
+    Storage::disk(Directory::getAssetDisk())->makeDirectory('assets/Root');
+
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC');
+
+    foreach (['a', 'b', 'c'] as $name) {
+        Storage::disk('local')->put("public/imp/{$name}.png", $png);
+    }
+
+    $jobTrack = JobTrack::factory()->create([
+        'action'                => Import::ACTION_APPEND,
+        'images_directory_path' => 'imp',
+        'job_instances_id'      => JobInstances::factory()->importJob()->create([
+            'entity_type' => 'assets',
+            'filters'     => ['conflict_strategy' => 'skip', 'auto_tag' => true],
+        ])->id,
+    ]);
+
+    $row = fn (string $name) => ['path' => "{$name}.png", 'file_name' => "{$name}.png", 'directory' => 'Root/AiImport', 'tags' => '', 'properties' => ''];
+
+    foreach ([[$row('a'), $row('b')], [$row('c')]] as $rows) {
+        $importer = app(Importer::class)->setImport($jobTrack)->setErrorHelper(app(Error::class));
+
+        $importer->importBatch(JobTrackBatch::factory()->create(['job_track_id' => $jobTrack->id, 'data' => $rows]));
+    }
+
+    $jobs = newAiTaggingJobTracks($this->baselineJobIds);
+
+    expect($jobs)->toHaveCount(1);
+    expect($jobs->first()->state)->toBe(AbstractJob::STATE_COMPLETED);
+    expect((int) $jobs->first()->processed_rows_count)->toBe(3);
 });
