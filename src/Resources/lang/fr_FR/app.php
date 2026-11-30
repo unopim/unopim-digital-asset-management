@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Dossier copié avec succès.',
                     'name-unique'                               => 'Le nom du répertoire doit être unique dans le même répertoire parent.',
                     'name-reserved'                             => 'Le nom du répertoire ne peut pas être « . » ou « .. ».',
+                    'name-too-long'                             => 'Le nom du dossier ne peut pas dépasser :max octets.',
+                    'name-invalid-characters'                   => 'Le nom du dossier ne peut contenir que des lettres, des chiffres, des espaces et - _ . ( ) &.',
+                    'name-invalid-format'                       => 'Le nom du dossier doit commencer par une lettre ou un chiffre, ne peut pas se terminer par un espace ou un point et ne peut pas contenir d\'espaces doubles.',
+                    'name-system-reserved'                      => 'Ce nom de dossier est réservé par le système d\'exploitation (par exemple CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Dossier téléchargé avec succès.',
                     'folder-upload-partial'                     => 'Dossier téléchargé avec :count fichier(s) ignoré(s) en raison d\'erreurs.',
                     'load-more'                                 => 'Charger plus',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Largeur (px)',
                         'height-px'                => 'Hauteur (px)',
                         'blank-keep-dims'          => 'Laisser vide pour conserver les dimensions recadrées.',
+                        'resize-limit-hint'        => 'Max. :max px par côté et :megapixel mégapixels au total.',
                         'auto'                     => 'auto',
                         'adjustments'              => 'Ajustements',
                         'brightness'               => 'Luminosité',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Veuillez sélectionner une couleur de fond.',
                         'error-operation'          => 'L\'opération a échoué. Veuillez réessayer.',
                         'error-resize-too-large'   => 'L\'image redimensionnée (:widthx:height px) est trop grande. Chaque côté peut mesurer au maximum :max px et l\'image au maximum :megapixel mégapixels.',
+                        'error-resize-memory'      => 'L\'image redimensionnée (:widthx:height px) nécessite plus de mémoire que le serveur n\'en autorise. Choisissez une taille d\'environ :megapixel mégapixels au maximum.',
                         'success-updated'          => 'Image mise à jour avec succès.',
                         'success-adjusted'         => 'Image ajustée avec succès.',
                         'success-transformed'      => 'Image transformée avec succès.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'Le champ :attribute est requis.',
-                'invalid'  => 'Un ou plusieurs des ressources sélectionnées pour :attribute sont introuvables ou ne vous sont pas accessibles.',
+                'required'       => 'Le champ :attribute est requis.',
+                'invalid'        => 'Un ou plusieurs des ressources sélectionnées pour :attribute sont introuvables ou ne vous sont pas accessibles.',
+                'invalid-format' => 'Le champ :attribute doit être un ID de ressource ou une liste d\'ID de ressources (nombres entiers positifs).',
             ],
             'comment' => [
                 'required' => 'Le message du commentaire est requis.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Limite de débit du marquage IA',
                     'hint'  => 'Nombre maximum de requêtes de marquage IA par minute (1-120). Réduisez cette valeur pour correspondre à la limite de débit de votre fournisseur IA.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Éditeur d\'images',
+                'description'    => 'La plus grande sortie que l\'outil de recadrage et de redimensionnement peut créer. Les valeurs au-dessus du plafond de sécurité sont refusées.',
+                'max-dimension'  => [
+                    'label' => 'Largeur / hauteur maximale (px)',
+                    'hint'  => 'Côté le plus long, entre 100 et 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Taille maximale de l\'image (mégapixels)',
+                    'hint'  => 'Taille totale la plus grande, entre 1 et 200 mégapixels (par exemple 9000 x 9000 px = 81 MP). Les grandes valeurs nécessitent aussi assez de mémoire PHP.',
                 ],
             ],
         ],

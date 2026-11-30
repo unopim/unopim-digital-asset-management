@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Folder copied successfully.',
                     'name-unique'                               => 'The directory name must be unique within the same parent directory.',
                     'name-reserved'                             => 'The directory name cannot be "." or "..".',
+                    'name-too-long'                             => 'The directory name may not be longer than :max bytes.',
+                    'name-invalid-characters'                   => 'The directory name may only contain letters, numbers, spaces and - _ . ( ) &.',
+                    'name-invalid-format'                       => 'The directory name must start with a letter or number, cannot end with a space or dot, and cannot contain double spaces.',
+                    'name-system-reserved'                      => 'This directory name is reserved by the operating system (for example CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Folder uploaded successfully.',
                     'folder-upload-partial'                     => 'Folder uploaded with :count file(s) skipped due to errors.',
                     'load-more'                                 => 'Load more',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Width (px)',
                         'height-px'                => 'Height (px)',
                         'blank-keep-dims'          => 'Leave blank to keep cropped dimensions.',
+                        'resize-limit-hint'        => 'Max :max px per side and :megapixel megapixels in total.',
                         'auto'                     => 'auto',
                         'adjustments'              => 'Adjustments',
                         'brightness'               => 'Brightness',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Please select a background color.',
                         'error-operation'          => 'Operation failed. Please try again.',
                         'error-resize-too-large'   => 'The resized image (:widthx:height px) is too large. Each side can be at most :max px and the image at most :megapixel megapixels.',
+                        'error-resize-memory'      => 'The resized image (:widthx:height px) needs more memory than the server allows. Choose a size up to about :megapixel megapixels.',
                         'success-updated'          => 'Image updated successfully.',
                         'success-adjusted'         => 'Image adjusted successfully.',
                         'success-transformed'      => 'Image transformed successfully.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'The :attribute field is required',
-                'invalid'  => 'One or more selected assets for :attribute could not be found or are not available to you.',
+                'required'       => 'The :attribute field is required',
+                'invalid'        => 'One or more selected assets for :attribute could not be found or are not available to you.',
+                'invalid-format' => 'The :attribute field must be an asset ID or a list of asset IDs (positive whole numbers).',
             ],
             'comment' => [
                 'required' => 'The Comment message is required',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'AI tagging rate limit',
                     'hint'  => 'Maximum AI tagging requests per minute (1-120). Lower this to match your AI provider\'s rate limit.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Image Editor',
+                'description'    => 'Largest output the crop and resize tool may create. Values above the safety ceiling are rejected.',
+                'max-dimension'  => [
+                    'label' => 'Maximum width / height (px)',
+                    'hint'  => 'Largest side length, between 100 and 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Maximum image size (megapixels)',
+                    'hint'  => 'Largest total size, between 1 and 200 megapixels (for example 9000 x 9000 px = 81 MP). Large values also need enough PHP memory.',
                 ],
             ],
         ],

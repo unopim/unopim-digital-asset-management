@@ -13,6 +13,7 @@ use Illuminate\View\View;
 use Webkul\DAM\Http\Requests\ConfigurationRequest;
 use Webkul\DAM\Models\DamConfiguration;
 use Webkul\DAM\Services\AssetAutoTaggingService;
+use Webkul\DAM\Services\ImageEditLimits;
 use Webkul\MagicAI\Enums\AiProvider;
 use Webkul\MagicAI\Repository\MagicAIPlatformRepository;
 
@@ -23,7 +24,7 @@ class ConfigurationController extends Controller
         protected AssetAutoTaggingService $taggingService,
     ) {}
 
-    public function index(): View
+    public function index(ImageEditLimits $imageEditLimits): View
     {
         if (! bouncer()->hasPermission('dam.configuration.index')) {
             abort(403);
@@ -42,6 +43,8 @@ class ConfigurationController extends Controller
                 'DAM_AI_TAGGING_MODEL'            => config('dam.ai_tagging.model'),
                 'DAM_AI_TAGGING_MAX_TAGS'         => config('dam.ai_tagging.max_tags', 8),
                 'DAM_AI_TAGGING_RATE_LIMIT'       => config('dam.ai_tagging.rate_limit_per_minute', 60),
+                'DAM_IMAGE_EDIT_MAX_DIMENSION'    => $imageEditLimits->maxDimension(),
+                'DAM_IMAGE_EDIT_MAX_MEGAPIXELS'   => $imageEditLimits->maxMegapixels(),
             ],
             'hasAiTaggingPlatforms'     => $platforms->isNotEmpty(),
             'selectedAiTaggingPlatform' => $platforms->firstWhere('id', (int) config('dam.ai_tagging.platform_id')),
@@ -150,6 +153,13 @@ class ConfigurationController extends Controller
             ['key' => 'DAM_AI_TAGGING_RATE_LIMIT'],
             ['value' => (string) $request->input('DAM_AI_TAGGING_RATE_LIMIT', '')]
         );
+
+        foreach (['DAM_IMAGE_EDIT_MAX_DIMENSION', 'DAM_IMAGE_EDIT_MAX_MEGAPIXELS'] as $key) {
+            DamConfiguration::updateOrCreate(
+                ['key' => $key],
+                ['value' => (string) $request->input($key, '')]
+            );
+        }
 
         \Artisan::call('config:clear');
         \Artisan::call('route:clear');

@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => '文件夹复制成功。',
                     'name-unique'                               => '目录名称在同一父目录中必须唯一。',
                     'name-reserved'                             => '目录名称不能为“.”或“..”。',
+                    'name-too-long'                             => '文件夹名称不能超过 :max 字节。',
+                    'name-invalid-characters'                   => '文件夹名称只能包含字母、数字、空格和 - _ . ( ) &。',
+                    'name-invalid-format'                       => '文件夹名称必须以字母或数字开头，不能以空格或点结尾，且不能包含连续空格。',
+                    'name-system-reserved'                      => '此文件夹名称已被操作系统保留（例如 CON、NUL、COM1）。',
                     'folder-upload-success'                     => '文件夹上传成功。',
                     'folder-upload-partial'                     => '文件夹已上传，由于错误跳过了 :count 个文件。',
                     'load-more'                                 => '加载更多',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => '宽度 (px)',
                         'height-px'                => '高度 (px)',
                         'blank-keep-dims'          => '留空以保持裁剪尺寸。',
+                        'resize-limit-hint'        => '每边最多 :max px，总计最多 :megapixel 百万像素。',
                         'auto'                     => '自动',
                         'adjustments'              => '调整',
                         'brightness'               => '亮度',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => '请选择背景颜色。',
                         'error-operation'          => '操作失败，请重试。',
                         'error-resize-too-large'   => '调整后的图片（:widthx:height px）过大。每边最多 :max px，图片最多 :megapixel 百万像素。',
+                        'error-resize-memory'      => '调整后的图片（:widthx:height px）所需内存超出服务器允许范围。请选择约 :megapixel 百万像素以内的尺寸。',
                         'success-updated'          => '图像已成功更新。',
                         'success-adjusted'         => '图像已成功调整。',
                         'success-transformed'      => '图像已成功变换。',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => '字段 :attribute 是必需的。',
-                'invalid'  => '为 :attribute 选择的一个或多个资产不存在或您无权使用。',
+                'required'       => '字段 :attribute 是必需的。',
+                'invalid'        => '为 :attribute 选择的一个或多个资产不存在或您无权使用。',
+                'invalid-format' => ':attribute 字段必须是资产 ID 或资产 ID 列表（正整数）。',
             ],
             'comment' => [
                 'required' => '评论内容是必需的。',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'AI标记速率限制',
                     'hint'  => '每分钟AI标记请求的最大数量（1-120）。降低此值以匹配您的AI提供商的速率限制。',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => '图片编辑器',
+                'description'    => '裁剪和调整尺寸工具可生成的最大输出。超过安全上限的值将被拒绝。',
+                'max-dimension'  => [
+                    'label' => '最大宽度 / 高度 (px)',
+                    'hint'  => '最长边，100 到 30000 px。',
+                ],
+                'max-megapixels' => [
+                    'label' => '最大图片尺寸（百万像素）',
+                    'hint'  => '最大总尺寸，1 到 200 百万像素（例如 9000 x 9000 px = 81 MP）。较大的值还需要足够的 PHP 内存。',
                 ],
             ],
         ],

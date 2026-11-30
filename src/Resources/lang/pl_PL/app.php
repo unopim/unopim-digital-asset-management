@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Folder skopiowany pomyślnie.',
                     'name-unique'                               => 'Nazwa katalogu musi być unikalna w tym samym katalogu nadrzędnym.',
                     'name-reserved'                             => 'Nazwa katalogu nie może być "." ani "..".',
+                    'name-too-long'                             => 'Nazwa folderu nie może być dłuższa niż :max bajtów.',
+                    'name-invalid-characters'                   => 'Nazwa folderu może zawierać tylko litery, cyfry, spacje oraz - _ . ( ) &.',
+                    'name-invalid-format'                       => 'Nazwa folderu musi zaczynać się od litery lub cyfry, nie może kończyć się spacją ani kropką i nie może zawierać podwójnych spacji.',
+                    'name-system-reserved'                      => 'Ta nazwa folderu jest zarezerwowana przez system operacyjny (na przykład CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Folder przesłany pomyślnie.',
                     'folder-upload-partial'                     => 'Folder przesłany z :count plikiem(ami) pominiętym(i) z powodu błędów.',
                     'load-more'                                 => 'Załaduj więcej',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Szerokość (px)',
                         'height-px'                => 'Wysokość (px)',
                         'blank-keep-dims'          => 'Zostaw puste, aby zachować przycięte wymiary.',
+                        'resize-limit-hint'        => 'Maks. :max px na bok i łącznie :megapixel megapikseli.',
                         'auto'                     => 'automatyczny',
                         'adjustments'              => 'Dostosowania',
                         'brightness'               => 'Jasność',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Wybierz kolor tła.',
                         'error-operation'          => 'Operacja nie powiodła się. Spróbuj ponownie.',
                         'error-resize-too-large'   => 'Przeskalowany obraz (:widthx:height px) jest zbyt duży. Każdy bok może mieć maksymalnie :max px, a obraz maksymalnie :megapixel megapikseli.',
+                        'error-resize-memory'      => 'Przeskalowany obraz (:widthx:height px) wymaga więcej pamięci, niż pozwala serwer. Wybierz rozmiar do około :megapixel megapikseli.',
                         'success-updated'          => 'Obraz zaktualizowany pomyślnie.',
                         'success-adjusted'         => 'Obraz dostosowany pomyślnie.',
                         'success-transformed'      => 'Obraz przekształcony pomyślnie.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'Pole :attribute jest wymagane.',
-                'invalid'  => 'Co najmniej jeden z wybranych zasobów dla :attribute nie został znaleziony lub nie jest dla Ciebie dostępny.',
+                'required'       => 'Pole :attribute jest wymagane.',
+                'invalid'        => 'Co najmniej jeden z wybranych zasobów dla :attribute nie został znaleziony lub nie jest dla Ciebie dostępny.',
+                'invalid-format' => 'Pole :attribute musi być identyfikatorem zasobu lub listą identyfikatorów zasobów (dodatnie liczby całkowite).',
             ],
             'comment' => [
                 'required' => 'Treść komentarza jest wymagana.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Limit szybkości tagowania AI',
                     'hint'  => 'Maksymalna liczba żądań tagowania AI na minutę (1-120). Obniż tę wartość, aby dopasować ją do limitu szybkości dostawcy AI.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Edytor obrazów',
+                'description'    => 'Największy wynik, jaki może utworzyć narzędzie przycinania i zmiany rozmiaru. Wartości powyżej limitu bezpieczeństwa są odrzucane.',
+                'max-dimension'  => [
+                    'label' => 'Maksymalna szerokość / wysokość (px)',
+                    'hint'  => 'Najdłuższy bok, od 100 do 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Maksymalny rozmiar obrazu (megapiksele)',
+                    'hint'  => 'Największy łączny rozmiar, od 1 do 200 megapikseli (na przykład 9000 x 9000 px = 81 MP). Duże wartości wymagają też wystarczającej pamięci PHP.',
                 ],
             ],
         ],

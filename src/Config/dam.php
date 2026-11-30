@@ -58,8 +58,8 @@ return [
     ],
 
     'image_edit' => [
-        'max_dimension' => (int) env('DAM_IMAGE_EDIT_MAX_DIMENSION', 10000),
-        'max_pixels'    => (int) env('DAM_IMAGE_EDIT_MAX_PIXELS', 40000000),
+        'max_dimension'  => (int) env('DAM_IMAGE_EDIT_MAX_DIMENSION', 10000),
+        'max_megapixels' => (int) env('DAM_IMAGE_EDIT_MAX_MEGAPIXELS', 100),
 
         'edit_model_patterns' => [
             '/image/i',

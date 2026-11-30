@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Pasta copiada com sucesso.',
                     'name-unique'                               => 'O nome do diretório deve ser único dentro do mesmo diretório pai.',
                     'name-reserved'                             => 'O nome do diretório não pode ser "." ou "..".',
+                    'name-too-long'                             => 'O nome da pasta não pode ter mais de :max bytes.',
+                    'name-invalid-characters'                   => 'O nome da pasta só pode conter letras, números, espaços e - _ . ( ) &.',
+                    'name-invalid-format'                       => 'O nome da pasta deve começar por uma letra ou número, não pode terminar com espaço ou ponto e não pode conter espaços duplos.',
+                    'name-system-reserved'                      => 'Este nome de pasta está reservado pelo sistema operativo (por exemplo CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Pasta carregada com sucesso.',
                     'folder-upload-partial'                     => 'Pasta carregada com :count ficheiro(s) ignorado(s) devido a erros.',
                     'load-more'                                 => 'Carregar mais',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Largura (px)',
                         'height-px'                => 'Altura (px)',
                         'blank-keep-dims'          => 'Deixe em branco para manter as dimensões recortadas.',
+                        'resize-limit-hint'        => 'Máx. :max px por lado e :megapixel megapíxeis no total.',
                         'auto'                     => 'automático',
                         'adjustments'              => 'Ajustes',
                         'brightness'               => 'Brilho',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Selecione uma cor de fundo.',
                         'error-operation'          => 'A operação falhou. Por favor, tente novamente.',
                         'error-resize-too-large'   => 'A imagem redimensionada (:widthx:height px) é demasiado grande. Cada lado pode ter no máximo :max px e a imagem no máximo :megapixel megapíxeis.',
+                        'error-resize-memory'      => 'A imagem redimensionada (:widthx:height px) precisa de mais memória do que o servidor permite. Escolha um tamanho até cerca de :megapixel megapíxeis.',
                         'success-updated'          => 'Imagem atualizada com sucesso.',
                         'success-adjusted'         => 'Imagem ajustada com sucesso.',
                         'success-transformed'      => 'Imagem transformada com sucesso.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'O campo :attribute é obrigatório.',
-                'invalid'  => 'Um ou mais recursos selecionados para :attribute não foram encontrados ou não estão disponíveis para si.',
+                'required'       => 'O campo :attribute é obrigatório.',
+                'invalid'        => 'Um ou mais recursos selecionados para :attribute não foram encontrados ou não estão disponíveis para si.',
+                'invalid-format' => 'O campo :attribute deve ser um ID de recurso ou uma lista de IDs de recursos (números inteiros positivos).',
             ],
             'comment' => [
                 'required' => 'A mensagem do comentário é obrigatória.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Limite de taxa de etiquetagem IA',
                     'hint'  => 'Número máximo de pedidos de etiquetagem IA por minuto (1-120). Reduza este valor para corresponder ao limite de taxa do seu fornecedor de IA.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Editor de imagens',
+                'description'    => 'A maior saída que a ferramenta de recorte e redimensionamento pode criar. Valores acima do limite de segurança são rejeitados.',
+                'max-dimension'  => [
+                    'label' => 'Largura / altura máxima (px)',
+                    'hint'  => 'Lado mais longo, entre 100 e 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Tamanho máximo da imagem (megapíxeis)',
+                    'hint'  => 'Maior tamanho total, entre 1 e 200 megapíxeis (por exemplo 9000 x 9000 px = 81 MP). Valores grandes também precisam de memória PHP suficiente.',
                 ],
             ],
         ],

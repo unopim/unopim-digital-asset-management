@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => '폴더가 성공적으로 복사되었습니다.',
                     'name-unique'                               => '디렉토리 이름은 동일한 상위 디렉토리 내에서 고유해야 합니다.',
                     'name-reserved'                             => '디렉터리 이름은 "." 또는 ".."일 수 없습니다.',
+                    'name-too-long'                             => '폴더 이름은 :max 바이트를 초과할 수 없습니다.',
+                    'name-invalid-characters'                   => '폴더 이름에는 문자, 숫자, 공백 및 - _ . ( ) & 만 사용할 수 있습니다.',
+                    'name-invalid-format'                       => '폴더 이름은 문자나 숫자로 시작해야 하며, 공백이나 점으로 끝날 수 없고, 연속된 공백을 포함할 수 없습니다.',
+                    'name-system-reserved'                      => '이 폴더 이름은 운영 체제에서 예약되어 있습니다(예: CON, NUL, COM1).',
                     'folder-upload-success'                     => '폴더가 성공적으로 업로드되었습니다.',
                     'folder-upload-partial'                     => '폴더가 업로드되었습니다. 오류로 인해 :count개의 파일이 건너뛰어졌습니다.',
                     'load-more'                                 => '더 보기',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => '너비 (px)',
                         'height-px'                => '높이 (px)',
                         'blank-keep-dims'          => '잘린 치수를 유지하려면 비워두세요.',
+                        'resize-limit-hint'        => '변당 최대 :max px, 총 :megapixel 메가픽셀.',
                         'auto'                     => '자동',
                         'adjustments'              => '조정',
                         'brightness'               => '밝기',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => '배경색을 선택하세요.',
                         'error-operation'          => '작업이 실패했습니다. 다시 시도하세요.',
                         'error-resize-too-large'   => '크기 조정된 이미지(:widthx:height px)가 너무 큽니다. 각 변은 최대 :max px, 이미지는 최대 :megapixel 메가픽셀까지 가능합니다.',
+                        'error-resize-memory'      => '크기를 조정한 이미지(:widthx:height px)에 서버가 허용하는 것보다 많은 메모리가 필요합니다. 약 :megapixel 메가픽셀 이하의 크기를 선택하세요.',
                         'success-updated'          => '이미지가 성공적으로 업데이트되었습니다.',
                         'success-adjusted'         => '이미지가 성공적으로 조정되었습니다.',
                         'success-transformed'      => '이미지가 성공적으로 변환되었습니다.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => ':attribute 필드는 필수입니다.',
-                'invalid'  => ':attribute에 선택한 자산 중 하나 이상을 찾을 수 없거나 사용할 수 없습니다.',
+                'required'       => ':attribute 필드는 필수입니다.',
+                'invalid'        => ':attribute에 선택한 자산 중 하나 이상을 찾을 수 없거나 사용할 수 없습니다.',
+                'invalid-format' => ':attribute 필드는 자산 ID 또는 자산 ID 목록(양의 정수)이어야 합니다.',
             ],
             'comment' => [
                 'required' => '댓글 메시지는 필수입니다.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'AI 태깅 속도 제한',
                     'hint'  => '분당 최대 AI 태깅 요청 수(1-120). AI 제공업체의 속도 제한에 맞게 이 값을 낮추세요.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => '이미지 편집기',
+                'description'    => '자르기 및 크기 조정 도구가 만들 수 있는 최대 출력입니다. 안전 상한을 초과하는 값은 거부됩니다.',
+                'max-dimension'  => [
+                    'label' => '최대 너비 / 높이 (px)',
+                    'hint'  => '가장 긴 변, 100~30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => '최대 이미지 크기 (메가픽셀)',
+                    'hint'  => '최대 전체 크기, 1~200 메가픽셀(예: 9000 x 9000 px = 81 MP). 큰 값에는 충분한 PHP 메모리도 필요합니다.',
                 ],
             ],
         ],

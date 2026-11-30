@@ -4,6 +4,7 @@ namespace Webkul\DAM\Helpers\Normalizers;
 
 use Webkul\Attribute\Services\AttributeService;
 use Webkul\DAM\Repositories\AssetRepository;
+use Webkul\DAM\Support\AssetIds;
 use Webkul\Product\Normalizer\ProductAttributeValuesNormalizer;
 
 class ProductValuesNormalizer extends ProductAttributeValuesNormalizer
@@ -41,9 +42,7 @@ class ProductValuesNormalizer extends ProductAttributeValuesNormalizer
             }
 
             if ($attribute->type === 'asset') {
-                $ids = is_array($value)
-                    ? $value
-                    : array_filter(array_map('trim', explode(',', (string) $value)), 'strlen');
+                $ids = AssetIds::parse($value);
 
                 $assetsById = $this->assetRepository
                     ->findWhereIn('id', $ids)

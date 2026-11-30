@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'フォルダが正常にコピーされました。',
                     'name-unique'                               => 'ディレクトリ名は同じ親ディレクトリ内で一意である必要があります。',
                     'name-reserved'                             => 'ディレクトリ名に「.」または「..」は使用できません。',
+                    'name-too-long'                             => 'フォルダー名は :max バイト以下にしてください。',
+                    'name-invalid-characters'                   => 'フォルダー名には文字、数字、スペース、および - _ . ( ) & のみ使用できます。',
+                    'name-invalid-format'                       => 'フォルダー名は文字または数字で始める必要があり、スペースやドットで終わることはできず、連続したスペースを含めることはできません。',
+                    'name-system-reserved'                      => 'このフォルダー名はオペレーティングシステムで予約されています（例: CON、NUL、COM1）。',
                     'folder-upload-success'                     => 'フォルダが正常にアップロードされました。',
                     'folder-upload-partial'                     => 'フォルダをアップロードしました。:count 件のファイルがエラーのためスキップされました。',
                     'load-more'                                 => 'もっと読み込む',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => '幅 (px)',
                         'height-px'                => '高さ (px)',
                         'blank-keep-dims'          => 'トリミングした寸法を保持するには空白にしてください。',
+                        'resize-limit-hint'        => '1 辺あたり最大 :max px、合計 :megapixel メガピクセルまで。',
                         'auto'                     => '自動',
                         'adjustments'              => '調整',
                         'brightness'               => '明るさ',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => '背景色を選択してください。',
                         'error-operation'          => '操作に失敗しました。もう一度お試しください。',
                         'error-resize-too-large'   => 'リサイズ後の画像（:widthx:height px）が大きすぎます。各辺は最大 :max px、画像全体は最大 :megapixel メガピクセルまでです。',
+                        'error-resize-memory'      => 'リサイズ後の画像（:widthx:height px）にはサーバーが許可する以上のメモリが必要です。約 :megapixel メガピクセル以下のサイズを選択してください。',
                         'success-updated'          => '画像が正常に更新されました。',
                         'success-adjusted'         => '画像が正常に調整されました。',
                         'success-transformed'      => '画像が正常に変換されました。',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'フィールド :attribute は必須です。',
-                'invalid'  => ':attribute で選択したアセットの一部が見つからないか、利用する権限がありません。',
+                'required'       => 'フィールド :attribute は必須です。',
+                'invalid'        => ':attribute で選択したアセットの一部が見つからないか、利用する権限がありません。',
+                'invalid-format' => ':attribute フィールドはアセット ID またはアセット ID のリスト（正の整数）である必要があります。',
             ],
             'comment' => [
                 'required' => 'コメントメッセージは必須です。',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'AIタグ付けのレート制限',
                     'hint'  => '1分あたりのAIタグ付けリクエストの最大数（1〜120）。AIプロバイダーのレート制限に合わせてこの値を下げてください。',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => '画像エディター',
+                'description'    => '切り抜き・リサイズツールで作成できる最大の出力。安全上限を超える値は拒否されます。',
+                'max-dimension'  => [
+                    'label' => '最大幅 / 高さ (px)',
+                    'hint'  => '最長辺、100～30000 px。',
+                ],
+                'max-megapixels' => [
+                    'label' => '最大画像サイズ (メガピクセル)',
+                    'hint'  => '最大の総サイズ、1～200 メガピクセル（例: 9000 x 9000 px = 81 MP）。大きな値には十分な PHP メモリも必要です。',
                 ],
             ],
         ],

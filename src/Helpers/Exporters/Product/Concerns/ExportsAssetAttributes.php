@@ -4,6 +4,7 @@ namespace Webkul\DAM\Helpers\Exporters\Product\Concerns;
 
 use Webkul\DAM\Helpers\Exporters\Concerns\CopiesDamMedia;
 use Webkul\DAM\Providers\EventServiceProvider;
+use Webkul\DAM\Support\AssetIds;
 
 trait ExportsAssetAttributes
 {
@@ -65,9 +66,7 @@ trait ExportsAssetAttributes
             return [];
         }
 
-        $ids = is_array($rawValue)
-            ? $rawValue
-            : array_filter(array_map('trim', explode(',', (string) $rawValue)), 'strlen');
+        $ids = AssetIds::parse($rawValue);
 
         if (empty($ids)) {
             return [];

@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Sao chép thư mục thành công.',
                     'name-unique'                               => 'Tên thư mục phải là duy nhất trong cùng một thư mục cha.',
                     'name-reserved'                             => 'Tên thư mục không được là "." hoặc "..".',
+                    'name-too-long'                             => 'Tên thư mục không được dài quá :max byte.',
+                    'name-invalid-characters'                   => 'Tên thư mục chỉ được chứa chữ cái, chữ số, dấu cách và - _ . ( ) &.',
+                    'name-invalid-format'                       => 'Tên thư mục phải bắt đầu bằng chữ cái hoặc chữ số, không được kết thúc bằng dấu cách hoặc dấu chấm và không được chứa hai dấu cách liền nhau.',
+                    'name-system-reserved'                      => 'Tên thư mục này được hệ điều hành dành riêng (ví dụ CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Thư mục đã được tải lên thành công.',
                     'folder-upload-partial'                     => 'Thư mục đã được tải lên với :count tệp bị bỏ qua do lỗi.',
                     'load-more'                                 => 'Tải thêm',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Chiều rộng (px)',
                         'height-px'                => 'Chiều cao (px)',
                         'blank-keep-dims'          => 'Để trống để giữ nguyên kích thước đã cắt.',
+                        'resize-limit-hint'        => 'Tối đa :max px mỗi cạnh và tổng cộng :megapixel megapixel.',
                         'auto'                     => 'tự động',
                         'adjustments'              => 'Điều chỉnh',
                         'brightness'               => 'Độ sáng',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Vui lòng chọn màu nền.',
                         'error-operation'          => 'Thao tác thất bại. Vui lòng thử lại.',
                         'error-resize-too-large'   => 'Ảnh sau khi đổi kích thước (:widthx:height px) quá lớn. Mỗi cạnh tối đa :max px và ảnh tối đa :megapixel megapixel.',
+                        'error-resize-memory'      => 'Ảnh sau khi đổi kích thước (:widthx:height px) cần nhiều bộ nhớ hơn mức máy chủ cho phép. Hãy chọn kích thước tối đa khoảng :megapixel megapixel.',
                         'success-updated'          => 'Ảnh đã được cập nhật thành công.',
                         'success-adjusted'         => 'Ảnh đã được điều chỉnh thành công.',
                         'success-transformed'      => 'Ảnh đã được chuyển đổi thành công.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'Trường :attribute là bắt buộc.',
-                'invalid'  => 'Không tìm thấy một hoặc nhiều tài sản đã chọn cho :attribute hoặc bạn không có quyền sử dụng chúng.',
+                'required'       => 'Trường :attribute là bắt buộc.',
+                'invalid'        => 'Không tìm thấy một hoặc nhiều tài sản đã chọn cho :attribute hoặc bạn không có quyền sử dụng chúng.',
+                'invalid-format' => 'Trường :attribute phải là ID tài sản hoặc danh sách ID tài sản (số nguyên dương).',
             ],
             'comment' => [
                 'required' => 'Nội dung bình luận là bắt buộc.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Giới hạn tốc độ gắn thẻ AI',
                     'hint'  => 'Số lượng yêu cầu gắn thẻ AI tối đa mỗi phút (1-120). Giảm giá trị này để phù hợp với giới hạn tốc độ của nhà cung cấp AI của bạn.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Trình chỉnh sửa ảnh',
+                'description'    => 'Kết quả lớn nhất mà công cụ cắt và đổi kích thước được tạo. Giá trị vượt mức an toàn sẽ bị từ chối.',
+                'max-dimension'  => [
+                    'label' => 'Chiều rộng / chiều cao tối đa (px)',
+                    'hint'  => 'Cạnh dài nhất, từ 100 đến 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Kích thước ảnh tối đa (megapixel)',
+                    'hint'  => 'Tổng kích thước lớn nhất, từ 1 đến 200 megapixel (ví dụ 9000 x 9000 px = 81 MP). Giá trị lớn cũng cần đủ bộ nhớ PHP.',
                 ],
             ],
         ],

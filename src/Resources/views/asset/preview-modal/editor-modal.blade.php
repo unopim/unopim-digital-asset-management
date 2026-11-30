@@ -1,3 +1,4 @@
+@php($imageEditLimits = app(\Webkul\DAM\Services\ImageEditLimits::class))
 <div
     v-if="isEditOpen"
     class="fixed inset-0 z-[10010] flex items-center justify-center"
@@ -333,7 +334,7 @@
                                 <input
                                     type="number"
                                     v-model.number="cropWidth"
-                                    min="1" max="10000"
+                                    min="1" max="{{ $imageEditLimits->maxDimension() }}"
                                     placeholder="{{ trans('dam::app.admin.dam.asset.edit.image-editor.auto') }}"
                                     class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 />
@@ -343,13 +344,14 @@
                                 <input
                                     type="number"
                                     v-model.number="cropHeight"
-                                    min="1" max="10000"
+                                    min="1" max="{{ $imageEditLimits->maxDimension() }}"
                                     placeholder="{{ trans('dam::app.admin.dam.asset.edit.image-editor.auto') }}"
                                     class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 />
                             </div>
                         </div>
                         <p class="text-xs text-gray-400 dark:text-gray-500">{{ trans('dam::app.admin.dam.asset.edit.image-editor.blank-keep-dims') }}</p>
+                        <p class="text-xs text-gray-400 dark:text-gray-500">{{ trans('dam::app.admin.dam.asset.edit.image-editor.resize-limit-hint', ['max' => $imageEditLimits->maxDimension(), 'megapixel' => $imageEditLimits->maxMegapixels()]) }}</p>
 
                         <div v-if="editError" class="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 text-xs text-red-600 dark:text-red-400">
                             @{{ editError }}

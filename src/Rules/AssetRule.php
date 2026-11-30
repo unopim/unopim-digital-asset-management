@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Webkul\Attribute\Contracts\Attribute;
 use Webkul\DAM\Repositories\AssetRepository;
 use Webkul\DAM\Services\DirectoryPermissionService;
+use Webkul\DAM\Support\AssetIds;
 use Webkul\DAM\Traits\CollectsAssetIds;
 use Webkul\Product\Repositories\ProductRepository;
 
@@ -24,18 +25,19 @@ class AssetRule implements ValidationRule
      */
     public function validate(string $attribute, mixed $value, \Closure $fail): void
     {
-        $value = array_filter(is_array($value)
-            ? $value
-            : array_map(trim(...), explode(',', (string) $value)));
+        if (! AssetIds::isWellFormed($value)) {
+            $fail(trans('dam::app.admin.validation.asset.invalid'));
+
+            return;
+        }
+
+        $value = array_map(strval(...), AssetIds::parse($value));
 
         if ($this->productAttribute->is_required && $value === []) {
             $fail(trans('dam::app.admin.validation.asset.required'));
         }
 
-        $newIds = array_diff(
-            array_map(fn (mixed $id): string => trim((string) $id), $value),
-            $this->storedAssetIds(),
-        );
+        $newIds = array_diff($value, $this->storedAssetIds());
 
         if ($newIds === []) {
             return;

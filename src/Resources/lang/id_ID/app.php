@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Folder berhasil disalin.',
                     'name-unique'                               => 'Nama direktori harus unik dalam direktori induk yang sama.',
                     'name-reserved'                             => 'Nama direktori tidak boleh "." atau "..".',
+                    'name-too-long'                             => 'Nama direktori tidak boleh lebih dari :max byte.',
+                    'name-invalid-characters'                   => 'Nama direktori hanya boleh berisi huruf, angka, spasi, dan - _ . ( ) &.',
+                    'name-invalid-format'                       => 'Nama direktori harus diawali huruf atau angka, tidak boleh diakhiri spasi atau titik, dan tidak boleh berisi spasi ganda.',
+                    'name-system-reserved'                      => 'Nama direktori ini dicadangkan oleh sistem operasi (misalnya CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Folder berhasil diunggah.',
                     'folder-upload-partial'                     => 'Folder diunggah dengan :count file dilewati karena kesalahan.',
                     'load-more'                                 => 'Muat lebih banyak',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Lebar (px)',
                         'height-px'                => 'Tinggi (px)',
                         'blank-keep-dims'          => 'Kosongkan untuk mempertahankan dimensi yang dipangkas.',
+                        'resize-limit-hint'        => 'Maks. :max px per sisi dan total :megapixel megapiksel.',
                         'auto'                     => 'otomatis',
                         'adjustments'              => 'Penyesuaian',
                         'brightness'               => 'Kecerahan',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Silakan pilih warna latar belakang.',
                         'error-operation'          => 'Operasi gagal. Silakan coba lagi.',
                         'error-resize-too-large'   => 'Gambar hasil ubah ukuran (:widthx:height px) terlalu besar. Setiap sisi maksimal :max px dan gambar maksimal :megapixel megapiksel.',
+                        'error-resize-memory'      => 'Gambar yang diubah ukurannya (:widthx:height px) membutuhkan memori lebih dari yang diizinkan server. Pilih ukuran hingga sekitar :megapixel megapiksel.',
                         'success-updated'          => 'Gambar berhasil diperbarui.',
                         'success-adjusted'         => 'Gambar berhasil disesuaikan.',
                         'success-transformed'      => 'Gambar berhasil ditransformasi.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'Kolom :attribute wajib diisi.',
-                'invalid'  => 'Satu atau beberapa aset yang dipilih untuk :attribute tidak ditemukan atau tidak tersedia untuk Anda.',
+                'required'       => 'Kolom :attribute wajib diisi.',
+                'invalid'        => 'Satu atau beberapa aset yang dipilih untuk :attribute tidak ditemukan atau tidak tersedia untuk Anda.',
+                'invalid-format' => 'Bidang :attribute harus berupa ID aset atau daftar ID aset (bilangan bulat positif).',
             ],
             'comment' => [
                 'required' => 'Pesan Komentar wajib diisi.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Batas laju penandaan AI',
                     'hint'  => 'Jumlah maksimum permintaan penandaan AI per menit (1-120). Turunkan nilai ini agar sesuai dengan batas laju penyedia AI Anda.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Editor Gambar',
+                'description'    => 'Hasil terbesar yang boleh dibuat oleh alat potong dan ubah ukuran. Nilai di atas batas aman ditolak.',
+                'max-dimension'  => [
+                    'label' => 'Lebar / tinggi maksimum (px)',
+                    'hint'  => 'Sisi terpanjang, antara 100 dan 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Ukuran gambar maksimum (megapiksel)',
+                    'hint'  => 'Ukuran total terbesar, antara 1 dan 200 megapiksel (misalnya 9000 x 9000 px = 81 MP). Nilai besar juga membutuhkan memori PHP yang cukup.',
                 ],
             ],
         ],

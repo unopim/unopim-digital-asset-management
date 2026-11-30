@@ -31,10 +31,10 @@ it('refuses renaming a directory to "." or ".."', function (string $name) {
     expect($directory->fresh()->name)->toBe('Rename Me');
 })->with(['.', '..']);
 
-it('still accepts names that only contain dots alongside other characters', function (string $name) {
+it('still accepts dots inside a name', function (string $name) {
     $this->postJson(route('admin.dam.directory.store'), ['name' => $name, 'parent_id' => 1])
         ->assertOk();
-})->with(['...', '.hidden', 'v1..2']);
+})->with(['v1..2', 'release.notes']);
 
 it('does not wipe the parent storage when deleting a legacy dot-named directory', function (string $name) {
     $legacy = Directory::factory()->create(['name' => $name, 'parent_id' => 1]);

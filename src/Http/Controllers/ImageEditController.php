@@ -22,6 +22,7 @@ use Laravel\Ai\Files\Image as AiImage;
 use Laravel\Ai\Image as AiImageFacade;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\Directory;
+use Webkul\DAM\Services\ImageEditLimits;
 use Webkul\DAM\Traits\AssetAccessControl;
 use Webkul\MagicAI\Enums\AiProvider;
 use Webkul\MagicAI\Models\MagicAIPlatform;
@@ -40,7 +41,8 @@ class ImageEditController
         $this->damAuthorizeAsset($id);
         $asset = Asset::findOrFail($id);
 
-        $maxDimension = (int) config('dam.image_edit.max_dimension', 10000);
+        $limits = app(ImageEditLimits::class);
+        $maxDimension = $limits->maxDimension();
 
         $validated = $request->validate([
             'width'      => 'nullable|integer|min:1|max:'.$maxDimension,
@@ -89,7 +91,7 @@ class ImageEditController
         }
 
         if ($hasResize) {
-            $this->assertResizeWithinLimits($image, $validated['width'] ?? null, $validated['height'] ?? null, $maxDimension);
+            $this->assertResizeWithinLimits($image, $validated['width'] ?? null, $validated['height'] ?? null, $limits);
 
             try {
                 $image->scale(
@@ -110,29 +112,41 @@ class ImageEditController
     }
 
     /**
-     * Rejects a resize whose aspect-preserving result would exceed the side or pixel budget, before the driver allocates it.
+     * Rejects a resize whose aspect-preserving result would exceed the configured side or pixel limit,
+     * or the memory PHP has left, before the driver allocates it.
      *
      * @throws ValidationException
      */
-    private function assertResizeWithinLimits(Image $image, ?int $width, ?int $height, int $maxDimension): void
+    private function assertResizeWithinLimits(Image $image, ?int $width, ?int $height, ImageEditLimits $limits): void
     {
         $target = $image->size()->scale(width: $width, height: $height);
-        $maxPixels = (int) config('dam.image_edit.max_pixels', 40000000);
+        $targetPixels = $target->width() * $target->height();
+        $maxDimension = $limits->maxDimension();
+
+        $message = null;
 
         if (
-            $target->width() <= $maxDimension
-            && $target->height() <= $maxDimension
-            && $target->width() * $target->height() <= $maxPixels
+            $target->width() > $maxDimension
+            || $target->height() > $maxDimension
+            || $targetPixels > $limits->maxPixels()
         ) {
-            return;
+            $message = trans('dam::app.admin.dam.asset.edit.image-editor.error-resize-too-large', [
+                'width'     => $target->width(),
+                'height'    => $target->height(),
+                'max'       => $maxDimension,
+                'megapixel' => $limits->maxMegapixels(),
+            ]);
+        } elseif (($budget = $limits->memoryPixelBudget()) !== null && $targetPixels > $budget) {
+            $message = trans('dam::app.admin.dam.asset.edit.image-editor.error-resize-memory', [
+                'width'     => $target->width(),
+                'height'    => $target->height(),
+                'megapixel' => round($budget / 1000000, 1),
+            ]);
         }
 
-        $message = trans('dam::app.admin.dam.asset.edit.image-editor.error-resize-too-large', [
-            'width'     => $target->width(),
-            'height'    => $target->height(),
-            'max'       => $maxDimension,
-            'megapixel' => round($maxPixels / 1000000, 1),
-        ]);
+        if ($message === null) {
+            return;
+        }
 
         throw ValidationException::withMessages(array_fill_keys(
             array_keys(array_filter(['width' => $width, 'height' => $height])),

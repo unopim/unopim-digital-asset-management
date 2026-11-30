@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Mappen kopierades.',
                     'name-unique'                               => 'Mappnamnet måste vara unikt inom samma överordnade mapp.',
                     'name-reserved'                             => 'Katalognamnet får inte vara "." eller "..".',
+                    'name-too-long'                             => 'Mappnamnet får inte vara längre än :max byte.',
+                    'name-invalid-characters'                   => 'Mappnamnet får bara innehålla bokstäver, siffror, mellanslag och - _ . ( ) &.',
+                    'name-invalid-format'                       => 'Mappnamnet måste börja med en bokstav eller siffra, får inte sluta med mellanslag eller punkt och får inte innehålla dubbla mellanslag.',
+                    'name-system-reserved'                      => 'Detta mappnamn är reserverat av operativsystemet (till exempel CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Mapp uppladdad.',
                     'folder-upload-partial'                     => 'Mapp uppladdad med :count fil(er) hoppat över på grund av fel.',
                     'load-more'                                 => 'Läs in fler',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Bredd (px)',
                         'height-px'                => 'Höjd (px)',
                         'blank-keep-dims'          => 'Lämna tomt för att behålla beskurna dimensioner.',
+                        'resize-limit-hint'        => 'Max :max px per sida och :megapixel megapixlar totalt.',
                         'auto'                     => 'auto',
                         'adjustments'              => 'Justeringar',
                         'brightness'               => 'Ljusstyrka',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Välj en bakgrundsfärg.',
                         'error-operation'          => 'Åtgärden misslyckades. Försök igen.',
                         'error-resize-too-large'   => 'Den skalade bilden (:widthx:height px) är för stor. Varje sida får vara högst :max px och bilden högst :megapixel megapixel.',
+                        'error-resize-memory'      => 'Den skalade bilden (:widthx:height px) behöver mer minne än servern tillåter. Välj en storlek upp till cirka :megapixel megapixlar.',
                         'success-updated'          => 'Bild uppdaterad.',
                         'success-adjusted'         => 'Bild justerad.',
                         'success-transformed'      => 'Bild transformerad.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'Fältet :attribute är obligatoriskt.',
-                'invalid'  => 'En eller flera av de valda tillgångarna för :attribute hittades inte eller är inte tillgängliga för dig.',
+                'required'       => 'Fältet :attribute är obligatoriskt.',
+                'invalid'        => 'En eller flera av de valda tillgångarna för :attribute hittades inte eller är inte tillgängliga för dig.',
+                'invalid-format' => 'Fältet :attribute måste vara ett tillgångs-ID eller en lista med tillgångs-ID:n (positiva heltal).',
             ],
             'comment' => [
                 'required' => 'Kommentarmeddelandet är obligatoriskt.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Hastighetsgräns för AI-taggning',
                     'hint'  => 'Maximalt antal AI-taggningsförfrågningar per minut (1-120). Sänk detta värde för att matcha din AI-leverantörs hastighetsgräns.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Bildredigerare',
+                'description'    => 'Det största resultat som beskärnings- och skalningsverktyget får skapa. Värden över säkerhetstaket avvisas.',
+                'max-dimension'  => [
+                    'label' => 'Max bredd / höjd (px)',
+                    'hint'  => 'Längsta sida, mellan 100 och 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Max bildstorlek (megapixlar)',
+                    'hint'  => 'Största totala storlek, mellan 1 och 200 megapixlar (till exempel 9000 x 9000 px = 81 MP). Stora värden kräver också tillräckligt med PHP-minne.',
                 ],
             ],
         ],

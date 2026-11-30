@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Mapa je uspješno kopirana.',
                     'name-unique'                               => 'Naziv direktorija mora biti jedinstven unutar istog nadređenog direktorija.',
                     'name-reserved'                             => 'Naziv direktorija ne može biti "." ili "..".',
+                    'name-too-long'                             => 'Naziv mape ne smije biti dulji od :max bajtova.',
+                    'name-invalid-characters'                   => 'Naziv mape smije sadržavati samo slova, brojeve, razmake i - _ . ( ) &.',
+                    'name-invalid-format'                       => 'Naziv mape mora počinjati slovom ili brojem, ne smije završavati razmakom ili točkom i ne smije sadržavati dvostruke razmake.',
+                    'name-system-reserved'                      => 'Ovaj naziv mape rezerviran je od strane operacijskog sustava (na primjer CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Mapa uspješno učitana.',
                     'folder-upload-partial'                     => 'Mapa učitana s :count datotekom/datotekama preskočenim zbog pogrešaka.',
                     'load-more'                                 => 'Učitaj više',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Širina (px)',
                         'height-px'                => 'Visina (px)',
                         'blank-keep-dims'          => 'Ostavi prazno za zadržavanje izrezanih dimenzija.',
+                        'resize-limit-hint'        => 'Najviše :max px po strani i ukupno :megapixel megapiksela.',
                         'auto'                     => 'automatski',
                         'adjustments'              => 'Prilagodbe',
                         'brightness'               => 'Svjetlina',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Odaberite boju pozadine.',
                         'error-operation'          => 'Operacija nije uspjela. Pokušajte ponovo.',
                         'error-resize-too-large'   => 'Promijenjena slika (:widthx:height px) je prevelika. Svaka stranica može imati najviše :max px, a slika najviše :megapixel megapiksela.',
+                        'error-resize-memory'      => 'Promijenjena slika (:widthx:height px) treba više memorije nego što poslužitelj dopušta. Odaberite veličinu do otprilike :megapixel megapiksela.',
                         'success-updated'          => 'Slika uspješno ažurirana.',
                         'success-adjusted'         => 'Slika uspješno prilagođena.',
                         'success-transformed'      => 'Slika uspješno transformirana.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'Polje :attribute je obavezno.',
-                'invalid'  => 'Jedan ili više odabranih resursa za :attribute nije pronađen ili vam nije dostupan.',
+                'required'       => 'Polje :attribute je obavezno.',
+                'invalid'        => 'Jedan ili više odabranih resursa za :attribute nije pronađen ili vam nije dostupan.',
+                'invalid-format' => 'Polje :attribute mora biti ID resursa ili popis ID-ova resursa (pozitivni cijeli brojevi).',
             ],
             'comment' => [
                 'required' => 'Poruka komentara je obavezna.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Ograničenje brzine AI označavanja',
                     'hint'  => 'Maksimalan broj zahtjeva AI označavanja po minuti (1-120). Smanjite ovu vrijednost kako biste je uskladili s ograničenjem brzine vašeg AI pružatelja.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Uređivač slika',
+                'description'    => 'Najveći rezultat koji alat za obrezivanje i promjenu veličine smije stvoriti. Vrijednosti iznad sigurnosne granice se odbijaju.',
+                'max-dimension'  => [
+                    'label' => 'Najveća širina / visina (px)',
+                    'hint'  => 'Najdulja strana, između 100 i 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Najveća veličina slike (megapikseli)',
+                    'hint'  => 'Najveća ukupna veličina, između 1 i 200 megapiksela (na primjer 9000 x 9000 px = 81 MP). Velike vrijednosti trebaju i dovoljno PHP memorije.',
                 ],
             ],
         ],

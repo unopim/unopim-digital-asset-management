@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Map succesvol gekopieerd.',
                     'name-unique'                               => 'De mapnaam moet uniek zijn binnen dezelfde bovenliggende map.',
                     'name-reserved'                             => 'De mapnaam mag niet "." of ".." zijn.',
+                    'name-too-long'                             => 'De mapnaam mag niet langer zijn dan :max bytes.',
+                    'name-invalid-characters'                   => 'De mapnaam mag alleen letters, cijfers, spaties en - _ . ( ) & bevatten.',
+                    'name-invalid-format'                       => 'De mapnaam moet beginnen met een letter of cijfer, mag niet eindigen op een spatie of punt en mag geen dubbele spaties bevatten.',
+                    'name-system-reserved'                      => 'Deze mapnaam is gereserveerd door het besturingssysteem (bijvoorbeeld CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Map succesvol geüpload.',
                     'folder-upload-partial'                     => 'Map geüpload met :count bestand(en) overgeslagen wegens fouten.',
                     'load-more'                                 => 'Meer laden',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Breedte (px)',
                         'height-px'                => 'Hoogte (px)',
                         'blank-keep-dims'          => 'Leeg laten om de bijgesneden afmetingen te behouden.',
+                        'resize-limit-hint'        => 'Max. :max px per zijde en :megapixel megapixel in totaal.',
                         'auto'                     => 'auto',
                         'adjustments'              => 'Aanpassingen',
                         'brightness'               => 'Helderheid',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Selecteer een achtergrondkleur.',
                         'error-operation'          => 'Bewerking mislukt. Probeer het opnieuw.',
                         'error-resize-too-large'   => 'De geschaalde afbeelding (:widthx:height px) is te groot. Elke zijde mag maximaal :max px zijn en de afbeelding maximaal :megapixel megapixel.',
+                        'error-resize-memory'      => 'De geschaalde afbeelding (:widthx:height px) heeft meer geheugen nodig dan de server toestaat. Kies een formaat tot ongeveer :megapixel megapixel.',
                         'success-updated'          => 'Afbeelding succesvol bijgewerkt.',
                         'success-adjusted'         => 'Afbeelding succesvol aangepast.',
                         'success-transformed'      => 'Afbeelding succesvol getransformeerd.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'Het veld :attribute is verplicht.',
-                'invalid'  => 'Een of meer geselecteerde assets voor :attribute zijn niet gevonden of niet voor u beschikbaar.',
+                'required'       => 'Het veld :attribute is verplicht.',
+                'invalid'        => 'Een of meer geselecteerde assets voor :attribute zijn niet gevonden of niet voor u beschikbaar.',
+                'invalid-format' => 'Het veld :attribute moet een asset-ID of een lijst met asset-ID\'s zijn (positieve gehele getallen).',
             ],
             'comment' => [
                 'required' => 'Het bericht van de Opmerking is verplicht.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Snelheidslimiet voor AI-tagging',
                     'hint'  => 'Maximaal aantal AI-tagverzoeken per minuut (1-120). Verlaag deze waarde om aan de snelheidslimiet van uw AI-provider te voldoen.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Afbeeldingseditor',
+                'description'    => 'De grootste uitvoer die het bijsnijd- en schaalgereedschap mag maken. Waarden boven het veiligheidsplafond worden geweigerd.',
+                'max-dimension'  => [
+                    'label' => 'Maximale breedte / hoogte (px)',
+                    'hint'  => 'Langste zijde, tussen 100 en 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Maximale afbeeldingsgrootte (megapixel)',
+                    'hint'  => 'Grootste totale grootte, tussen 1 en 200 megapixel (bijvoorbeeld 9000 x 9000 px = 81 MP). Grote waarden vereisen ook genoeg PHP-geheugen.',
                 ],
             ],
         ],

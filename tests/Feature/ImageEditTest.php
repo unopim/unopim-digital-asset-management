@@ -5,7 +5,9 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Ai\Image as AiImageFacade;
 use Laravel\Ai\Prompts\ImagePrompt;
 use Webkul\DAM\Models\Asset;
+use Webkul\DAM\Models\DamConfiguration;
 use Webkul\DAM\Models\Directory;
+use Webkul\DAM\Services\ImageEditLimits;
 use Webkul\MagicAI\Models\MagicAIPlatform;
 
 beforeEach(function () {
@@ -571,11 +573,18 @@ it('should return 422 instead of 500 when resize dimensions are too large', func
     expect(Storage::disk($this->disk)->get($asset->path))->toBe($original);
 });
 
+function setResizeLimits(int $maxDimension, int $maxMegapixels): void
+{
+    DamConfiguration::updateOrCreate(['key' => 'DAM_IMAGE_EDIT_MAX_DIMENSION'], ['value' => (string) $maxDimension]);
+    DamConfiguration::updateOrCreate(['key' => 'DAM_IMAGE_EDIT_MAX_MEGAPIXELS'], ['value' => (string) $maxMegapixels]);
+}
+
 it('should return 422 when a single resize dimension would produce a too large image', function () {
+    setResizeLimits(1000, 1);
     $asset = imageAsset($this->disk);
 
     $this->postJson(route('admin.dam.assets.image_edit.resize', $asset->id), [
-        'width' => 10000,
+        'width' => 1001,
     ])->assertUnprocessable()
         ->assertJsonValidationErrors(['width']);
 });
@@ -586,4 +595,123 @@ it('should resize up to the configured maximum dimension', function () {
     $this->postJson(route('admin.dam.assets.image_edit.resize', $asset->id), [
         'width' => 1000,
     ])->assertOk();
+});
+
+it('should use the admin configured limits instead of the defaults', function () {
+    setResizeLimits(800, 1);
+    $asset = imageAsset($this->disk);
+
+    $this->postJson(route('admin.dam.assets.image_edit.resize', $asset->id), ['width' => 800])
+        ->assertOk();
+
+    expect(getimagesizefromstring(Storage::disk($this->disk)->get($asset->path))[0])->toBe(800);
+
+    $this->postJson(route('admin.dam.assets.image_edit.resize', $asset->id), ['width' => 801])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['width']);
+});
+
+it('should reject a resize under the side limit that exceeds the megapixel limit', function () {
+    // 900 x 900 = 0.81 MP fits; 1100 x 1100 = 1.21 MP is under the 5000 px side limit but over 1 MP.
+    setResizeLimits(1000, 1);
+    $asset = imageAsset($this->disk);
+
+    $this->postJson(route('admin.dam.assets.image_edit.resize', $asset->id), ['width' => 900])
+        ->assertOk();
+
+    setResizeLimits(5000, 1);
+    $asset = imageAsset($this->disk);
+
+    $this->postJson(route('admin.dam.assets.image_edit.resize', $asset->id), ['width' => 1100])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['width' => trans('dam::app.admin.dam.asset.edit.image-editor.error-resize-too-large', [
+            'width'     => 1100,
+            'height'    => 1100,
+            'max'       => 5000,
+            'megapixel' => 1,
+        ])]);
+});
+
+it('should allow 9000 px on a square image with the default limits', function () {
+    $limits = app(ImageEditLimits::class);
+
+    expect($limits->maxDimension())->toBe(10000)
+        ->and($limits->maxPixels())->toBeGreaterThanOrEqual(9000 * 9000);
+});
+
+it('should cap configured limits at the hard safety ceiling', function () {
+    setResizeLimits(999999, 99999);
+    $limits = app(ImageEditLimits::class);
+
+    expect($limits->maxDimension())->toBe(ImageEditLimits::MAX_DIMENSION_CEILING)
+        ->and($limits->maxMegapixels())->toBe(ImageEditLimits::MAX_MEGAPIXELS_CEILING);
+});
+
+it('should reject a resize that does not fit in the PHP memory limit', function () {
+    $asset = imageAsset($this->disk);
+    $original = Storage::disk($this->disk)->get($asset->path);
+    $previous = ini_get('memory_limit');
+
+    // Leave roughly 2 MP of room above current usage and the 32 MB headroom.
+    ini_set('memory_limit', (string) (memory_get_usage(true) + 32 * 1024 * 1024 + 10 * 1000 * 1000));
+
+    try {
+        $this->postJson(route('admin.dam.assets.image_edit.resize', $asset->id), ['width' => 3000])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['width']);
+    } finally {
+        ini_set('memory_limit', $previous);
+    }
+
+    expect(Storage::disk($this->disk)->get($asset->path))->toBe($original);
+});
+
+it('should refuse saving limits above the safety ceiling on the DAM configuration page', function () {
+    $this->postJson(route('admin.dam.configuration.update'), [
+        'DAM_IMAGE_EDIT_MAX_DIMENSION'  => ImageEditLimits::MAX_DIMENSION_CEILING + 1,
+        'DAM_IMAGE_EDIT_MAX_MEGAPIXELS' => ImageEditLimits::MAX_MEGAPIXELS_CEILING + 1,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['DAM_IMAGE_EDIT_MAX_DIMENSION', 'DAM_IMAGE_EDIT_MAX_MEGAPIXELS']);
+
+    expect(DamConfiguration::find('DAM_IMAGE_EDIT_MAX_DIMENSION'))->toBeNull();
+});
+
+it('should save valid limits from the DAM configuration page', function () {
+    $this->post(route('admin.dam.configuration.update'), [
+        'DAM_IMAGE_EDIT_MAX_DIMENSION'  => '12000',
+        'DAM_IMAGE_EDIT_MAX_MEGAPIXELS' => '150',
+    ])->assertRedirect(route('admin.dam.configuration.index'))
+        ->assertSessionHasNoErrors();
+
+    $limits = app(ImageEditLimits::class);
+
+    expect($limits->maxDimension())->toBe(12000)
+        ->and($limits->maxMegapixels())->toBe(150);
+});
+
+it('should fall back to the defaults when the limits are saved empty', function () {
+    $this->post(route('admin.dam.configuration.update'), [
+        'DAM_IMAGE_EDIT_MAX_DIMENSION'  => '',
+        'DAM_IMAGE_EDIT_MAX_MEGAPIXELS' => '',
+    ])->assertRedirect();
+
+    $limits = app(ImageEditLimits::class);
+
+    expect($limits->maxDimension())->toBe(10000)
+        ->and($limits->maxMegapixels())->toBe(100);
+});
+
+it('should show the resize limit fields on the DAM configuration page', function () {
+    setResizeLimits(9000, 90);
+
+    $this->get(route('admin.dam.configuration.index'))
+        ->assertOk()
+        ->assertSee('name="DAM_IMAGE_EDIT_MAX_DIMENSION"', false)
+        ->assertSee('name="DAM_IMAGE_EDIT_MAX_MEGAPIXELS"', false)
+        ->assertSee('value="9000"', false)
+        ->assertSee(trans('dam::app.admin.configuration.image-editor.max-megapixels.label'));
+});
+
+it('should not add DAM settings to the core system configuration', function () {
+    expect(collect(config('core'))->pluck('key')->filter(fn ($key) => str_starts_with($key, 'dam')))->toBeEmpty();
 });

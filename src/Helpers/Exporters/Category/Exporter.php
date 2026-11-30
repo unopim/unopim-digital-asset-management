@@ -7,6 +7,7 @@ use Webkul\Category\Validator\FieldValidator;
 use Webkul\DAM\Helpers\Exporters\Concerns\CopiesDamMedia;
 use Webkul\DAM\Providers\EventServiceProvider;
 use Webkul\DAM\Repositories\AssetRepository;
+use Webkul\DAM\Support\AssetIds;
 use Webkul\DataTransfer\Helpers\Exporters\Category\Exporter as CategoryExporter;
 use Webkul\DataTransfer\Helpers\Formatters\EscapeFormulaOperators;
 use Webkul\DataTransfer\Jobs\Export\File\FlatItemBuffer;
@@ -55,10 +56,7 @@ class Exporter extends CategoryExporter
                 $isAssetField = false;
 
                 if ($fieldType === EventServiceProvider::ASSET_ATTRIBUTE_TYPE && (is_string($exitingFilePaths) || is_array($exitingFilePaths))) {
-                    $assetIds = array_filter(
-                        array_map(fn ($id): string => trim((string) $id), is_array($exitingFilePaths) ? $exitingFilePaths : explode(',', $exitingFilePaths)),
-                        'strlen'
-                    );
+                    $assetIds = AssetIds::parse($exitingFilePaths);
 
                     $assetsById = $this->assetRepository->findWhereIn('id', $assetIds)->keyBy(fn ($asset) => (string) $asset->id);
 

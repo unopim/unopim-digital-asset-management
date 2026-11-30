@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Ordner erfolgreich kopiert.',
                     'name-unique'                               => 'Der Verzeichnisname muss im selben übergeordneten Verzeichnis eindeutig sein.',
                     'name-reserved'                             => 'Der Verzeichnisname darf nicht "." oder ".." sein.',
+                    'name-too-long'                             => 'Der Ordnername darf nicht länger als :max Bytes sein.',
+                    'name-invalid-characters'                   => 'Der Ordnername darf nur Buchstaben, Ziffern, Leerzeichen und - _ . ( ) & enthalten.',
+                    'name-invalid-format'                       => 'Der Ordnername muss mit einem Buchstaben oder einer Ziffer beginnen, darf nicht mit einem Leerzeichen oder Punkt enden und keine doppelten Leerzeichen enthalten.',
+                    'name-system-reserved'                      => 'Dieser Ordnername ist vom Betriebssystem reserviert (zum Beispiel CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Ordner erfolgreich hochgeladen.',
                     'folder-upload-partial'                     => 'Ordner hochgeladen, :count Datei(en) aufgrund von Fehlern übersprungen.',
                     'load-more'                                 => 'Mehr laden',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Breite (px)',
                         'height-px'                => 'Höhe (px)',
                         'blank-keep-dims'          => 'Leer lassen, um die zugeschnittenen Abmessungen beizubehalten.',
+                        'resize-limit-hint'        => 'Max. :max px pro Seite und :megapixel Megapixel insgesamt.',
                         'auto'                     => 'auto',
                         'adjustments'              => 'Anpassungen',
                         'brightness'               => 'Helligkeit',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Bitte eine Hintergrundfarbe auswählen.',
                         'error-operation'          => 'Vorgang fehlgeschlagen. Bitte versuchen Sie es erneut.',
                         'error-resize-too-large'   => 'Das skalierte Bild (:widthx:height px) ist zu groß. Jede Seite darf höchstens :max px und das Bild höchstens :megapixel Megapixel groß sein.',
+                        'error-resize-memory'      => 'Das skalierte Bild (:widthx:height px) benötigt mehr Speicher, als der Server erlaubt. Wählen Sie eine Größe bis etwa :megapixel Megapixel.',
                         'success-updated'          => 'Bild erfolgreich aktualisiert.',
                         'success-adjusted'         => 'Bild erfolgreich angepasst.',
                         'success-transformed'      => 'Bild erfolgreich transformiert.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'Das Feld :attribute ist erforderlich.',
-                'invalid'  => 'Ein oder mehrere ausgewählte Assets für :attribute wurden nicht gefunden oder sind für Sie nicht verfügbar.',
+                'required'       => 'Das Feld :attribute ist erforderlich.',
+                'invalid'        => 'Ein oder mehrere ausgewählte Assets für :attribute wurden nicht gefunden oder sind für Sie nicht verfügbar.',
+                'invalid-format' => 'Das Feld :attribute muss eine Asset-ID oder eine Liste von Asset-IDs sein (positive ganze Zahlen).',
             ],
             'comment' => [
                 'required' => 'Das Kommentarfeld ist erforderlich.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Ratenlimit für KI-Tagging',
                     'hint'  => 'Maximale Anzahl an KI-Tagging-Anfragen pro Minute (1-120). Senken Sie diesen Wert, um dem Ratenlimit Ihres KI-Anbieters zu entsprechen.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Bildeditor',
+                'description'    => 'Größtes Ergebnis, das das Zuschneide- und Skalierungswerkzeug erstellen darf. Werte über der Sicherheitsgrenze werden abgelehnt.',
+                'max-dimension'  => [
+                    'label' => 'Maximale Breite / Höhe (px)',
+                    'hint'  => 'Längste Seite, zwischen 100 und 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Maximale Bildgröße (Megapixel)',
+                    'hint'  => 'Größte Gesamtgröße, zwischen 1 und 200 Megapixel (zum Beispiel 9000 x 9000 px = 81 MP). Große Werte benötigen auch genügend PHP-Speicher.',
                 ],
             ],
         ],

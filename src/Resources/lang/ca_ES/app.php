@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Carpeta copiada correctament.',
                     'name-unique'                               => 'El nom del directori ha de ser únic dins del mateix directori pare.',
                     'name-reserved'                             => 'El nom del directori no pot ser "." ni "..".',
+                    'name-too-long'                             => 'El nom del directori no pot superar els :max bytes.',
+                    'name-invalid-characters'                   => 'El nom del directori només pot contenir lletres, números, espais i - _ . ( ) &.',
+                    'name-invalid-format'                       => 'El nom del directori ha de començar amb una lletra o un número, no pot acabar amb un espai o un punt i no pot contenir espais dobles.',
+                    'name-system-reserved'                      => 'Aquest nom de directori està reservat pel sistema operatiu (per exemple CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Carpeta pujada correctament.',
                     'folder-upload-partial'                     => 'Carpeta pujada amb :count fitxer(s) omès(os) a causa d\'errors.',
                     'load-more'                                 => 'Carrega\'n més',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Amplada (px)',
                         'height-px'                => 'Alçada (px)',
                         'blank-keep-dims'          => 'Deixeu en blanc per mantenir les dimensions retallades.',
+                        'resize-limit-hint'        => 'Màxim :max px per costat i :megapixel megapíxels en total.',
                         'auto'                     => 'automàtic',
                         'adjustments'              => 'Ajustaments',
                         'brightness'               => 'Brillantor',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Seleccioneu un color de fons.',
                         'error-operation'          => 'L\'operació ha fallat. Torneu-ho a provar.',
                         'error-resize-too-large'   => 'La imatge redimensionada (:widthx:height px) és massa gran. Cada costat pot tenir com a màxim :max px i la imatge com a màxim :megapixel megapíxels.',
+                        'error-resize-memory'      => 'La imatge redimensionada (:widthx:height px) necessita més memòria de la que permet el servidor. Trieu una mida de fins a uns :megapixel megapíxels.',
                         'success-updated'          => 'Imatge actualitzada correctament.',
                         'success-adjusted'         => 'Imatge ajustada correctament.',
                         'success-transformed'      => 'Imatge transformada correctament.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'El camp :attribute és obligatori.',
-                'invalid'  => 'No s\'han trobat un o més dels actius seleccionats per a :attribute o no estan disponibles per a vostè.',
+                'required'       => 'El camp :attribute és obligatori.',
+                'invalid'        => 'No s\'han trobat un o més dels actius seleccionats per a :attribute o no estan disponibles per a vostè.',
+                'invalid-format' => 'El camp :attribute ha de ser un ID d\'actiu o una llista d\'ID d\'actius (nombres enters positius).',
             ],
             'comment' => [
                 'required' => 'El missatge del comentari és obligatori.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Límit de velocitat d\'etiquetatge IA',
                     'hint'  => 'Nombre màxim de sol·licituds d\'etiquetatge IA per minut (1-120). Redueix-ho per ajustar-te al límit del teu proveïdor d\'IA.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Editor d\'imatges',
+                'description'    => 'La sortida més gran que pot crear l\'eina de retall i redimensionament. Es rebutgen els valors per sobre del límit de seguretat.',
+                'max-dimension'  => [
+                    'label' => 'Amplada / alçada màxima (px)',
+                    'hint'  => 'Costat més llarg, entre 100 i 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Mida màxima de la imatge (megapíxels)',
+                    'hint'  => 'Mida total més gran, entre 1 i 200 megapíxels (per exemple 9000 x 9000 px = 81 MP). Els valors grans també necessiten prou memòria PHP.',
                 ],
             ],
         ],

@@ -13,6 +13,7 @@ use Webkul\DAM\Helpers\Importers\Concerns\ResolvesAssetPaths;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Repositories\AssetRepository;
 use Webkul\DAM\Repositories\AssetResourceMappingRepository;
+use Webkul\DAM\Support\AssetIds;
 use Webkul\DataTransfer\Helpers\Importers\Category\Importer as CategoryImporter;
 use Webkul\DataTransfer\Helpers\Importers\Category\Storage;
 use Webkul\DataTransfer\Helpers\Importers\FieldProcessor;
@@ -224,16 +225,8 @@ class Importer extends CategoryImporter
         $collected = [];
 
         $harvest = function ($value) use (&$collected): void {
-            if (in_array($value, [null, '', []], true)) {
-                return;
-            }
-
-            foreach ((is_array($value) ? $value : explode(',', (string) $value)) as $assetId) {
-                $assetId = trim((string) $assetId);
-
-                if ($assetId !== '') {
-                    $collected[$assetId] = $assetId;
-                }
+            foreach (AssetIds::parse($value) as $assetId) {
+                $collected[$assetId] = $assetId;
             }
         };
 

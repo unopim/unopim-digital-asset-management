@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Kansio kopioitu onnistuneesti.',
                     'name-unique'                               => 'Hakemiston nimen on oltava yksilöllinen samassa ylähakemistossa.',
                     'name-reserved'                             => 'Kansion nimi ei voi olla "." tai "..".',
+                    'name-too-long'                             => 'Kansion nimi saa olla enintään :max tavua pitkä.',
+                    'name-invalid-characters'                   => 'Kansion nimi voi sisältää vain kirjaimia, numeroita, välilyöntejä ja merkkejä - _ . ( ) &.',
+                    'name-invalid-format'                       => 'Kansion nimen on alettava kirjaimella tai numerolla, se ei saa päättyä välilyöntiin tai pisteeseen eikä sisältää kahta peräkkäistä välilyöntiä.',
+                    'name-system-reserved'                      => 'Käyttöjärjestelmä on varannut tämän kansion nimen (esimerkiksi CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Kansio ladattu onnistuneesti.',
                     'folder-upload-partial'                     => 'Kansio ladattu, :count tiedosto(a) ohitettu virheiden vuoksi.',
                     'load-more'                                 => 'Lataa lisää',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Leveys (px)',
                         'height-px'                => 'Korkeus (px)',
                         'blank-keep-dims'          => 'Jätä tyhjäksi säilyttääksesi rajatut mitat.',
+                        'resize-limit-hint'        => 'Enintään :max px sivua kohden ja :megapixel megapikseliä yhteensä.',
                         'auto'                     => 'auto',
                         'adjustments'              => 'Säädöt',
                         'brightness'               => 'Kirkkaus',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Valitse taustaväri.',
                         'error-operation'          => 'Toiminto epäonnistui. Yritä uudelleen.',
                         'error-resize-too-large'   => 'Skaalattu kuva (:widthx:height px) on liian suuri. Kunkin sivun enimmäiskoko on :max px ja kuvan enintään :megapixel megapikseliä.',
+                        'error-resize-memory'      => 'Skaalattu kuva (:widthx:height px) tarvitsee enemmän muistia kuin palvelin sallii. Valitse enintään noin :megapixel megapikselin koko.',
                         'success-updated'          => 'Kuva päivitetty onnistuneesti.',
                         'success-adjusted'         => 'Kuva säädetty onnistuneesti.',
                         'success-transformed'      => 'Kuva muunnettu onnistuneesti.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'Kenttä :attribute on pakollinen.',
-                'invalid'  => 'Yhtä tai useampaa kohteelle :attribute valittua resurssia ei löytynyt tai se ei ole käytettävissäsi.',
+                'required'       => 'Kenttä :attribute on pakollinen.',
+                'invalid'        => 'Yhtä tai useampaa kohteelle :attribute valittua resurssia ei löytynyt tai se ei ole käytettävissäsi.',
+                'invalid-format' => 'Kentän :attribute on oltava resurssin tunnus tai luettelo resurssien tunnuksista (positiivisia kokonaislukuja).',
             ],
             'comment' => [
                 'required' => 'Kommenttiviesti on pakollinen.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Tekoälymerkinnän nopeusrajoitus',
                     'hint'  => 'Tekoälymerkintäpyyntöjen enimmäismäärä minuutissa (1-120). Pienennä tätä arvoa vastaamaan tekoälyntarjoajasi nopeusrajoitusta.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Kuvaeditori',
+                'description'    => 'Suurin tulos, jonka rajaus- ja skaalaustyökalu saa luoda. Turvarajan ylittävät arvot hylätään.',
+                'max-dimension'  => [
+                    'label' => 'Suurin leveys / korkeus (px)',
+                    'hint'  => 'Pisin sivu, 100–30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Suurin kuvakoko (megapikseliä)',
+                    'hint'  => 'Suurin kokonaiskoko, 1–200 megapikseliä (esimerkiksi 9000 x 9000 px = 81 MP). Suuret arvot vaativat myös riittävästi PHP-muistia.',
                 ],
             ],
         ],

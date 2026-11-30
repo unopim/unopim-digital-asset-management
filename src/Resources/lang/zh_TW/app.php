@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => '資料夾複製成功。',
                     'name-unique'                               => '目錄名稱在同一父目錄中必須唯一。',
                     'name-reserved'                             => '目錄名稱不能為「.」或「..」。',
+                    'name-too-long'                             => '資料夾名稱不能超過 :max 位元組。',
+                    'name-invalid-characters'                   => '資料夾名稱只能包含字母、數字、空格和 - _ . ( ) &。',
+                    'name-invalid-format'                       => '資料夾名稱必須以字母或數字開頭，不能以空格或點結尾，且不能包含連續空格。',
+                    'name-system-reserved'                      => '此資料夾名稱已被作業系統保留（例如 CON、NUL、COM1）。',
                     'folder-upload-success'                     => '資料夾上傳成功。',
                     'folder-upload-partial'                     => '資料夾已上傳，由於錯誤跳過了 :count 個檔案。',
                     'load-more'                                 => '載入更多',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => '寬度 (px)',
                         'height-px'                => '高度 (px)',
                         'blank-keep-dims'          => '留空以保持裁切尺寸。',
+                        'resize-limit-hint'        => '每邊最多 :max px，總計最多 :megapixel 百萬像素。',
                         'auto'                     => '自動',
                         'adjustments'              => '調整',
                         'brightness'               => '亮度',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => '請選擇背景顏色。',
                         'error-operation'          => '操作失敗，請重試。',
                         'error-resize-too-large'   => '調整後的圖片（:widthx:height px）過大。每邊最多 :max px，圖片最多 :megapixel 百萬像素。',
+                        'error-resize-memory'      => '調整後的圖片（:widthx:height px）所需記憶體超出伺服器允許範圍。請選擇約 :megapixel 百萬像素以內的尺寸。',
                         'success-updated'          => '圖像已成功更新。',
                         'success-adjusted'         => '圖像已成功調整。',
                         'success-transformed'      => '圖像已成功變換。',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => ':attribute 欄位為必填。',
-                'invalid'  => '為 :attribute 選擇的一個或多個資產不存在或您無權使用。',
+                'required'       => ':attribute 欄位為必填。',
+                'invalid'        => '為 :attribute 選擇的一個或多個資產不存在或您無權使用。',
+                'invalid-format' => ':attribute 欄位必須是資產 ID 或資產 ID 清單（正整數）。',
             ],
             'comment' => [
                 'required' => '留言內容為必填。',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'AI標記速率限制',
                     'hint'  => '每分鐘AI標記請求的最大數量（1-120）。降低此值以符合您的AI提供商的速率限制。',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => '圖片編輯器',
+                'description'    => '裁剪和調整尺寸工具可產生的最大輸出。超過安全上限的值將被拒絕。',
+                'max-dimension'  => [
+                    'label' => '最大寬度 / 高度 (px)',
+                    'hint'  => '最長邊，100 到 30000 px。',
+                ],
+                'max-megapixels' => [
+                    'label' => '最大圖片尺寸（百萬像素）',
+                    'hint'  => '最大總尺寸，1 到 200 百萬像素（例如 9000 x 9000 px = 81 MP）。較大的值還需要足夠的 PHP 記憶體。',
                 ],
             ],
         ],

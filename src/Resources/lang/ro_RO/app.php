@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Dosarul a fost copiat cu succes.',
                     'name-unique'                               => 'Numele directorului trebuie să fie unic în același director părinte.',
                     'name-reserved'                             => 'Numele directorului nu poate fi „.” sau „..”.',
+                    'name-too-long'                             => 'Numele dosarului nu poate depăși :max octeți.',
+                    'name-invalid-characters'                   => 'Numele dosarului poate conține doar litere, cifre, spații și - _ . ( ) &.',
+                    'name-invalid-format'                       => 'Numele dosarului trebuie să înceapă cu o literă sau cifră, nu se poate termina cu spațiu sau punct și nu poate conține spații duble.',
+                    'name-system-reserved'                      => 'Acest nume de dosar este rezervat de sistemul de operare (de exemplu CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Folder încărcat cu succes.',
                     'folder-upload-partial'                     => 'Folder încărcat cu :count fișier(e) omise din cauza erorilor.',
                     'load-more'                                 => 'Încarcă mai multe',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Lățime (px)',
                         'height-px'                => 'Înălțime (px)',
                         'blank-keep-dims'          => 'Lăsați necompletat pentru a păstra dimensiunile decupate.',
+                        'resize-limit-hint'        => 'Max. :max px pe latură și :megapixel megapixeli în total.',
                         'auto'                     => 'automat',
                         'adjustments'              => 'Ajustări',
                         'brightness'               => 'Luminozitate',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Selectați o culoare de fundal.',
                         'error-operation'          => 'Operațiunea a eșuat. Vă rugăm să încercați din nou.',
                         'error-resize-too-large'   => 'Imaginea redimensionată (:widthx:height px) este prea mare. Fiecare latură poate avea cel mult :max px, iar imaginea cel mult :megapixel megapixeli.',
+                        'error-resize-memory'      => 'Imaginea redimensionată (:widthx:height px) necesită mai multă memorie decât permite serverul. Alegeți o dimensiune de până la aproximativ :megapixel megapixeli.',
                         'success-updated'          => 'Imaginea a fost actualizată cu succes.',
                         'success-adjusted'         => 'Imaginea a fost ajustată cu succes.',
                         'success-transformed'      => 'Imaginea a fost transformată cu succes.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'Câmpul :attribute este obligatoriu.',
-                'invalid'  => 'Unul sau mai multe dintre activele selectate pentru :attribute nu au fost găsite sau nu vă sunt disponibile.',
+                'required'       => 'Câmpul :attribute este obligatoriu.',
+                'invalid'        => 'Unul sau mai multe dintre activele selectate pentru :attribute nu au fost găsite sau nu vă sunt disponibile.',
+                'invalid-format' => 'Câmpul :attribute trebuie să fie un ID de resursă sau o listă de ID-uri de resurse (numere întregi pozitive).',
             ],
             'comment' => [
                 'required' => 'Mesajul comentariului este obligatoriu.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Limită de rată pentru etichetarea AI',
                     'hint'  => 'Numărul maxim de solicitări de etichetare AI pe minut (1-120). Reduceți această valoare pentru a se potrivi cu limita de rată a furnizorului dvs. de AI.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Editor de imagini',
+                'description'    => 'Cel mai mare rezultat pe care îl poate crea instrumentul de decupare și redimensionare. Valorile peste plafonul de siguranță sunt respinse.',
+                'max-dimension'  => [
+                    'label' => 'Lățime / înălțime maximă (px)',
+                    'hint'  => 'Cea mai lungă latură, între 100 și 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Dimensiunea maximă a imaginii (megapixeli)',
+                    'hint'  => 'Cea mai mare dimensiune totală, între 1 și 200 megapixeli (de exemplu 9000 x 9000 px = 81 MP). Valorile mari necesită și suficientă memorie PHP.',
                 ],
             ],
         ],

@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Klasör başarıyla kopyalandı.',
                     'name-unique'                               => 'Dizin adı, aynı üst dizin içinde benzersiz olmalıdır.',
                     'name-reserved'                             => 'Dizin adı "." veya ".." olamaz.',
+                    'name-too-long'                             => 'Klasör adı :max bayttan uzun olamaz.',
+                    'name-invalid-characters'                   => 'Klasör adı yalnızca harf, rakam, boşluk ve - _ . ( ) & içerebilir.',
+                    'name-invalid-format'                       => 'Klasör adı bir harf veya rakamla başlamalı, boşluk veya noktayla bitmemeli ve çift boşluk içermemelidir.',
+                    'name-system-reserved'                      => 'Bu klasör adı işletim sistemi tarafından ayrılmıştır (örneğin CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Klasör başarıyla yüklendi.',
                     'folder-upload-partial'                     => 'Klasör yüklendi, :count dosya hata nedeniyle atlandı.',
                     'load-more'                                 => 'Daha fazla yükle',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Genişlik (px)',
                         'height-px'                => 'Yükseklik (px)',
                         'blank-keep-dims'          => 'Kırpılmış boyutları korumak için boş bırakın.',
+                        'resize-limit-hint'        => 'Kenar başına en fazla :max px ve toplam :megapixel megapiksel.',
                         'auto'                     => 'otomatik',
                         'adjustments'              => 'Ayarlamalar',
                         'brightness'               => 'Parlaklık',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Lütfen bir arka plan rengi seçin.',
                         'error-operation'          => 'İşlem başarısız oldu. Lütfen tekrar deneyin.',
                         'error-resize-too-large'   => 'Yeniden boyutlandırılan görsel (:widthx:height px) çok büyük. Her kenar en fazla :max px, görsel en fazla :megapixel megapiksel olabilir.',
+                        'error-resize-memory'      => 'Yeniden boyutlandırılan görüntü (:widthx:height px) sunucunun izin verdiğinden fazla bellek gerektiriyor. Yaklaşık :megapixel megapiksele kadar bir boyut seçin.',
                         'success-updated'          => 'Görsel başarıyla güncellendi.',
                         'success-adjusted'         => 'Görsel başarıyla ayarlandı.',
                         'success-transformed'      => 'Görsel başarıyla dönüştürüldü.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => ':attribute alanı zorunludur.',
-                'invalid'  => ':attribute için seçilen varlıklardan biri veya birkaçı bulunamadı ya da sizin için kullanılamıyor.',
+                'required'       => ':attribute alanı zorunludur.',
+                'invalid'        => ':attribute için seçilen varlıklardan biri veya birkaçı bulunamadı ya da sizin için kullanılamıyor.',
+                'invalid-format' => ':attribute alanı bir varlık kimliği veya varlık kimlikleri listesi (pozitif tam sayılar) olmalıdır.',
             ],
             'comment' => [
                 'required' => 'Yorum mesajı zorunludur.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'AI etiketleme hız sınırı',
                     'hint'  => 'Dakikada maksimum AI etiketleme isteği (1-120). AI sağlayıcınızın hız sınırına uyacak şekilde bu değeri düşürün.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Görüntü Düzenleyici',
+                'description'    => 'Kırpma ve yeniden boyutlandırma aracının oluşturabileceği en büyük çıktı. Güvenlik sınırının üzerindeki değerler reddedilir.',
+                'max-dimension'  => [
+                    'label' => 'En fazla genişlik / yükseklik (px)',
+                    'hint'  => 'En uzun kenar, 100 ile 30000 px arasında.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'En fazla görüntü boyutu (megapiksel)',
+                    'hint'  => 'En büyük toplam boyut, 1 ile 200 megapiksel arasında (örneğin 9000 x 9000 px = 81 MP). Büyük değerler yeterli PHP belleği de gerektirir.',
                 ],
             ],
         ],

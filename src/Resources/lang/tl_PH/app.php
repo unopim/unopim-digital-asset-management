@@ -160,6 +160,10 @@ return [
                     'copy-success'                              => 'Matagumpay na nakopya ang folder.',
                     'name-unique'                               => 'Ang pangalan ng direktoryo ay dapat natatangi sa loob ng parehong parent na direktoryo.',
                     'name-reserved'                             => 'Hindi maaaring "." o ".." ang pangalan ng direktoryo.',
+                    'name-too-long'                             => 'Ang pangalan ng folder ay hindi maaaring lumampas sa :max byte.',
+                    'name-invalid-characters'                   => 'Ang pangalan ng folder ay maaari lamang maglaman ng mga titik, numero, espasyo at - _ . ( ) &.',
+                    'name-invalid-format'                       => 'Ang pangalan ng folder ay dapat magsimula sa titik o numero, hindi maaaring magtapos sa espasyo o tuldok, at hindi maaaring may dobleng espasyo.',
+                    'name-system-reserved'                      => 'Ang pangalan ng folder na ito ay nakareserba sa operating system (halimbawa CON, NUL, COM1).',
                     'folder-upload-success'                     => 'Matagumpay na na-upload ang folder.',
                     'folder-upload-partial'                     => 'Na-upload ang folder na may :count file(s) na nilaktawan dahil sa mga error.',
                     'load-more'                                 => 'Mag-load pa',
@@ -388,6 +392,7 @@ return [
                         'width-px'                 => 'Lapad (px)',
                         'height-px'                => 'Taas (px)',
                         'blank-keep-dims'          => 'Iwanang blangko upang mapanatili ang mga sukat ng pag-crop.',
+                        'resize-limit-hint'        => 'Hanggang :max px bawat gilid at :megapixel megapixel sa kabuuan.',
                         'auto'                     => 'awtomatiko',
                         'adjustments'              => 'Mga Pagsasaayos',
                         'brightness'               => 'Liwanag',
@@ -433,6 +438,7 @@ return [
                         'error-select-color'       => 'Pumili ng kulay ng background.',
                         'error-operation'          => 'Nabigo ang operasyon. Pakisubukang muli.',
                         'error-resize-too-large'   => 'Masyadong malaki ang na-resize na larawan (:widthx:height px). Ang bawat gilid ay hanggang :max px lamang at ang larawan ay hanggang :megapixel megapixel lamang.',
+                        'error-resize-memory'      => 'Ang larawang binago ang laki (:widthx:height px) ay nangangailangan ng mas maraming memorya kaysa pinapayagan ng server. Pumili ng laki na hanggang humigit-kumulang :megapixel megapixel.',
                         'success-updated'          => 'Matagumpay na na-update ang larawan.',
                         'success-adjusted'         => 'Matagumpay na na-adjust ang larawan.',
                         'success-transformed'      => 'Matagumpay na na-transform ang larawan.',
@@ -720,8 +726,9 @@ return [
         ],
         'validation' => [
             'asset' => [
-                'required' => 'Ang field na :attribute ay kinakailangan.',
-                'invalid'  => 'Hindi mahanap o hindi available sa iyo ang isa o higit pang napiling asset para sa :attribute.',
+                'required'       => 'Ang field na :attribute ay kinakailangan.',
+                'invalid'        => 'Hindi mahanap o hindi available sa iyo ang isa o higit pang napiling asset para sa :attribute.',
+                'invalid-format' => 'Ang field na :attribute ay dapat isang ID ng asset o listahan ng mga ID ng asset (mga positibong buong numero).',
             ],
             'comment' => [
                 'required' => 'Kinakailangan ang mensahe ng Komento.',
@@ -798,6 +805,18 @@ return [
                 'rate-limit' => [
                     'label' => 'Limitasyon sa bilis ng AI tagging',
                     'hint'  => 'Pinakamataas na bilang ng AI tagging request bawat minuto (1-120). Babaan ito upang tumugma sa rate limit ng iyong AI provider.',
+                ],
+            ],
+            'image-editor' => [
+                'title'          => 'Editor ng Larawan',
+                'description'    => 'Ang pinakamalaking larawang maaaring gawin ng kagamitang pang-crop at pambago ng laki. Tinatanggihan ang mga halagang lampas sa pinakamataas na ligtas na hangganan.',
+                'max-dimension'  => [
+                    'label' => 'Pinakamalaking lapad / taas (px)',
+                    'hint'  => 'Pinakamahabang gilid, mula 100 hanggang 30000 px.',
+                ],
+                'max-megapixels' => [
+                    'label' => 'Pinakamalaking laki ng larawan (megapixel)',
+                    'hint'  => 'Pinakamalaking kabuuang laki, mula 1 hanggang 200 megapixel (halimbawa 9000 x 9000 px = 81 MP). Kailangan din ng sapat na memorya ng PHP para sa malalaking halaga.',
                 ],
             ],
         ],
