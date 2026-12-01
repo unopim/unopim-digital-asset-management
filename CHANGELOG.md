@@ -20,7 +20,7 @@
 
 * **Webhook retries** — A failed asset webhook delivery (non-2xx or unreachable endpoint) is now retried up to 3 times by the queue worker and then recorded in `failed_jobs`. Each subscribed webhook is delivered as its own job, so a retry never re-sends to endpoints that already succeeded. With the `sync` queue driver a failure is only logged.
 
-* **Image editor limits** — Resizing is capped by two new settings, `DAM_IMAGE_EDIT_MAX_DIMENSION` (largest side in px, default `10000`) and `DAM_IMAGE_EDIT_MAX_PIXELS` (total pixels, default `40000000`). A resize above either limit returns `422` with a message instead of failing with a server error.
+* **Image size limits** — Image editor crop & resize and the custom download are capped by two `.env` settings: `DAM_IMAGE_EDIT_MAX_DIMENSION` (largest side in px, default `9000`, at most `30000`) and `DAM_IMAGE_EDIT_MAX_MEGAPIXELS` (total size in megapixels, default `100`, at most `200`). A value that is not a positive whole number falls back to the default. Sizes above a limit, or above what the PHP memory limit allows, are refused with `422` and a message instead of failing with a server error, and the crop & resize and custom download forms check the same limits before sending.
 
 * API upload by URL (`files[]=<url>`) now enforces the same maximum file size as a normal upload and removes its temporary files afterwards.
 
@@ -43,6 +43,7 @@
 * Fixed the invisible border on the tag input box.
 * Pending AI-tagging state is now tracked per job, so the UI stops polling only once every tagging job settles and bulk runs no longer stay stuck processing.
 * Saving a product or category in one locale or channel no longer unlinks assets that other locales or channels still use.
+* Custom download now returns `422` instead of a `500` error for an invalid width, height or format (for example `width=abc`, `width=999999` or `format=php`), and sends the converted image directly instead of writing it to a shared temp file.
 * Category asset values sent as a list no longer cause a server error in the API or the category export.
 * Non-numeric or oversized ids on the DAM API, public share and upload-tracker routes now return `404` instead of a server error.
 * A non-string `disposition` query value on public share downloads now falls back to `attachment` instead of causing a server error.
