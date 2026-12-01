@@ -147,6 +147,7 @@ class DAMServiceProvider extends ServiceProvider
 
         Route::middleware(['web', 'admin', 'dam'])
             ->prefix(config('app.admin_url').'/dam')
+            ->where(['id' => '[0-9]{1,18}'])
             ->group(__DIR__.'/../Routes/explorer-routes.php');
 
         Route::middleware('web')->group(__DIR__.'/../Routes/web.php');
