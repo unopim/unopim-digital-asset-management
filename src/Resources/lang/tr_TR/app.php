@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Dakikada maksimum AI etiketleme isteği (1-120). AI sağlayıcınızın hız sınırına uyacak şekilde bu değeri düşürün.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Görüntü Düzenleyici',
-                'description'    => 'Kırpma ve yeniden boyutlandırma aracının oluşturabileceği en büyük çıktı. Güvenlik sınırının üzerindeki değerler reddedilir.',
-                'max-dimension'  => [
-                    'label' => 'En fazla genişlik / yükseklik (px)',
-                    'hint'  => 'En uzun kenar, 100 ile 30000 px arasında.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'En fazla görüntü boyutu (megapiksel)',
-                    'hint'  => 'En büyük toplam boyut, 1 ile 200 megapiksel arasında (örneğin 9000 x 9000 px = 81 MP). Büyük değerler yeterli PHP belleği de gerektirir.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Dizin bulunamadı.',

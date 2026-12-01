@@ -232,59 +232,6 @@
                     </x-admin::form.control-group>
                 </div>
             </div>
-
-            <div class="grid gap-2.5 content-start">
-                <p class="text-base text-gray-800 dark:text-white font-semibold">
-                    @lang('dam::app.admin.configuration.image-editor.title')
-                </p>
-                <p class="text-sm text-gray-600 dark:text-gray-300 leading-[140%]">
-                    @lang('dam::app.admin.configuration.image-editor.description')
-                </p>
-            </div>
-
-            <div class="bg-white dark:bg-cherry-900 rounded-lg box-shadow">
-                <div class="grid gap-2 px-5 py-4">
-                    <label for="dam_image_edit_max_dimension" class="text-sm font-medium text-gray-800 dark:text-white">
-                        @lang('dam::app.admin.configuration.image-editor.max-dimension.label')
-                    </label>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 -mt-1.5">
-                        @lang('dam::app.admin.configuration.image-editor.max-dimension.hint')
-                    </p>
-
-                    <x-admin::form.control-group>
-                        <x-admin::form.control-group.control
-                            type="number"
-                            id="dam_image_edit_max_dimension"
-                            name="DAM_IMAGE_EDIT_MAX_DIMENSION"
-                            min="100"
-                            :max="\Webkul\DAM\Services\ImageEditLimits::MAX_DIMENSION_CEILING"
-                            :value="$settings['DAM_IMAGE_EDIT_MAX_DIMENSION']"
-                        />
-
-                        <x-admin::form.control-group.error control-name="DAM_IMAGE_EDIT_MAX_DIMENSION" />
-                    </x-admin::form.control-group>
-
-                    <label for="dam_image_edit_max_megapixels" class="text-sm font-medium text-gray-800 dark:text-white mt-2">
-                        @lang('dam::app.admin.configuration.image-editor.max-megapixels.label')
-                    </label>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 -mt-1.5">
-                        @lang('dam::app.admin.configuration.image-editor.max-megapixels.hint')
-                    </p>
-
-                    <x-admin::form.control-group>
-                        <x-admin::form.control-group.control
-                            type="number"
-                            id="dam_image_edit_max_megapixels"
-                            name="DAM_IMAGE_EDIT_MAX_MEGAPIXELS"
-                            min="1"
-                            :max="\Webkul\DAM\Services\ImageEditLimits::MAX_MEGAPIXELS_CEILING"
-                            :value="$settings['DAM_IMAGE_EDIT_MAX_MEGAPIXELS']"
-                        />
-
-                        <x-admin::form.control-group.error control-name="DAM_IMAGE_EDIT_MAX_MEGAPIXELS" />
-                    </x-admin::form.control-group>
-                </div>
-            </div>
         </div>
 
     </x-admin::form>

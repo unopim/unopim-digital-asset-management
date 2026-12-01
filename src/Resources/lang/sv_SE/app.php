@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Maximalt antal AI-taggningsförfrågningar per minut (1-120). Sänk detta värde för att matcha din AI-leverantörs hastighetsgräns.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Bildredigerare',
-                'description'    => 'Det största resultat som beskärnings- och skalningsverktyget får skapa. Värden över säkerhetstaket avvisas.',
-                'max-dimension'  => [
-                    'label' => 'Max bredd / höjd (px)',
-                    'hint'  => 'Längsta sida, mellan 100 och 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Max bildstorlek (megapixlar)',
-                    'hint'  => 'Största totala storlek, mellan 1 och 200 megapixlar (till exempel 9000 x 9000 px = 81 MP). Stora värden kräver också tillräckligt med PHP-minne.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Katalogen hittades inte.',

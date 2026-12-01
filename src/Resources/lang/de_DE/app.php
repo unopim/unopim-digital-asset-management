@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Maximale Anzahl an KI-Tagging-Anfragen pro Minute (1-120). Senken Sie diesen Wert, um dem Ratenlimit Ihres KI-Anbieters zu entsprechen.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Bildeditor',
-                'description'    => 'Größtes Ergebnis, das das Zuschneide- und Skalierungswerkzeug erstellen darf. Werte über der Sicherheitsgrenze werden abgelehnt.',
-                'max-dimension'  => [
-                    'label' => 'Maximale Breite / Höhe (px)',
-                    'hint'  => 'Längste Seite, zwischen 100 und 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Maximale Bildgröße (Megapixel)',
-                    'hint'  => 'Größte Gesamtgröße, zwischen 1 und 200 Megapixel (zum Beispiel 9000 x 9000 px = 81 MP). Große Werte benötigen auch genügend PHP-Speicher.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Verzeichnis nicht gefunden.',

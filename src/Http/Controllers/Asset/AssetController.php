@@ -8,9 +8,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Webkul\Admin\Http\Controllers\Controller;
 use Webkul\Admin\Http\Requests\MassDestroyRequest;
 use Webkul\Admin\Http\Requests\MassUpdateRequest;
@@ -33,6 +36,7 @@ use Webkul\DAM\Repositories\DirectoryRolePermissionRepository;
 use Webkul\DAM\Services\AiTaggingJobTrackerService;
 use Webkul\DAM\Services\AssetAutoTaggingService;
 use Webkul\DAM\Services\DirectoryPermissionService;
+use Webkul\DAM\Services\ImageEditLimits;
 use Webkul\DAM\Services\MetadataExtractionService;
 use Webkul\DAM\Traits\AutoTagEligibility;
 use Webkul\DAM\Traits\Directory as DirectoryTrait;
@@ -167,8 +171,25 @@ class AssetController extends Controller
 
     public function getMetadataById($id)
     {
+        $asset = $this->assetRepository->find($id);
+
+        if (! $asset) {
+            return response()->json([
+                'success' => false,
+                'message' => trans('dam::app.admin.dam.asset.datagrid.not-found-to-show'),
+            ], 404);
+        }
+
+        // Metadata exposes the file name, size, dates and EXIF data, so it needs the same folder
+        // access as viewing the asset itself.
+        if (! $this->canActOnAsset($asset)) {
+            return response()->json([
+                'success' => false,
+                'message' => trans('dam::app.admin.permissions.unauthorized'),
+            ], 403);
+        }
+
         try {
-            $asset = $this->assetRepository->find($id);
             $metaData = [];
 
             if ($asset->meta_data) {
@@ -1169,9 +1190,6 @@ class AssetController extends Controller
             trans('dam::app.admin.permissions.unauthorized')
         );
 
-        $format = $request->query('format', null);
-        $height = $request->query('height', null);
-        $width = $request->query('width', null);
         $disk = Directory::getAssetDisk();
 
         $asset = Asset::find($id);
@@ -1190,6 +1208,32 @@ class AssetController extends Controller
             ], 403);
         }
 
+        $limits = app(ImageEditLimits::class);
+
+        $input = $request->query();
+
+        if (isset($input['format']) && is_string($input['format'])) {
+            $input['format'] = strtolower($input['format']);
+        }
+
+        $validator = Validator::make($input, [
+            'width'  => ['nullable', 'integer', 'min:1', 'max:'.$limits->maxDimension()],
+            'height' => ['nullable', 'integer', 'min:1', 'max:'.$limits->maxDimension()],
+            'format' => ['nullable', 'string', Rule::in($this->customDownloadFormats($asset))],
+        ], [], [
+            'width'  => trans('dam::app.admin.dam.asset.edit.custom-download.width'),
+            'height' => trans('dam::app.admin.dam.asset.edit.custom-download.height'),
+            'format' => trans('dam::app.admin.dam.asset.edit.custom-download.format'),
+        ]);
+
+        if ($validator->fails()) {
+            return $this->customDownloadError($validator->errors()->first(), $validator->errors()->toArray());
+        }
+
+        $format = ($input['format'] ?? null) ?: null;
+        $width = filled($input['width'] ?? null) ? (int) $input['width'] : null;
+        $height = filled($input['height'] ?? null) ? (int) $input['height'] : null;
+
         if ($asset->extension === 'svg' && $format) {
             if (! extension_loaded('imagick')) {
                 return Storage::disk($disk)->download($asset->path, $asset->file_name);
@@ -1204,11 +1248,11 @@ class AssetController extends Controller
                 $imagick->setImageFormat($format);
 
                 $fileName = pathinfo($asset->file_name, PATHINFO_FILENAME).'.'.$format;
-                $tempFilePath = tempnam(sys_get_temp_dir(), 'svg_').'.'.$format;
-                $imagick->writeImage($tempFilePath);
+                $content = $imagick->getImageBlob();
+                $mimeType = $imagick->getImageMimeType();
                 $imagick->clear();
 
-                return response()->download($tempFilePath, $fileName)->deleteFileAfterSend(true);
+                return $this->customDownloadResponse($content, $mimeType, $fileName);
             } catch (\ImagickException $e) {
                 \Log::warning('SVG conversion failed', ['asset_id' => $asset->id, 'error' => $e->getMessage()]);
 
@@ -1217,33 +1261,81 @@ class AssetController extends Controller
         }
 
         if ($asset->file_type === 'image' && ($format || $height || $width)) {
+            $extension = $format ?? strtolower((string) $asset->extension);
+            $driver = new Driver;
+
+            if (! $driver->supports($extension)) {
+                $message = trans('validation.in', ['attribute' => trans('dam::app.admin.dam.asset.edit.custom-download.format')]);
+
+                return $this->customDownloadError($message, ['format' => [$message]]);
+            }
+
             try {
-                $disk = Directory::getAssetDisk();
-                $fileContent = Storage::disk($disk)->get($asset->path);
-                $image = (new ImageManager(new Driver))->decode($fileContent);
+                $image = (new ImageManager($driver))->decode(Storage::disk($disk)->get($asset->path));
+            } catch (\Throwable $e) {
+                return $this->customDownloadError(trans('dam::app.admin.dam.asset.edit.image-source-not-readable'));
+            }
 
-                if ($width || $height) {
-                    $image->scale($width ? (int) $width : null, $height ? (int) $height : null);
+            if ($width || $height) {
+                // Checked against the aspect-preserving result, so a small width cannot hide a huge height.
+                if ($message = $limits->scaleError($image->size(), $width, $height)) {
+                    return $this->customDownloadError($message, array_fill_keys(
+                        array_keys(array_filter(['width' => $width, 'height' => $height])),
+                        [$message],
+                    ));
                 }
 
-                if ($format) {
-                    $fileName = pathinfo($asset->file_name, PATHINFO_FILENAME).'.'.strtolower($format);
-                } else {
-                    $fileName = $asset->file_name;
-                }
+                $image->scale($width, $height);
+            }
 
-                $tempFilePath = sys_get_temp_dir().DIRECTORY_SEPARATOR.$fileName;
-                $image->save($tempFilePath);
+            $fileName = $format
+                ? pathinfo($asset->file_name, PATHINFO_FILENAME).'.'.$format
+                : $asset->file_name;
 
-                return response()->download($tempFilePath, $fileName)->deleteFileAfterSend(true);
-            } catch (\Exception $e) {
+            try {
+                $encoded = $image->encodeUsingFileExtension($extension);
+            } catch (\Throwable $e) {
                 return response()->json([
                     'message' => trans('dam::app.admin.dam.asset.edit.image-processing-failed', ['message' => $e->getMessage()]),
                 ], 500);
             }
+
+            return $this->customDownloadResponse($encoded->toString(), $encoded->mediaType(), $fileName);
         }
 
         return Storage::disk($disk)->download($asset->path);
+    }
+
+    /**
+     * Formats the custom download offers: the common web formats plus the asset's own extension,
+     * which the "Original" option sends.
+     */
+    protected function customDownloadFormats(Asset $asset): array
+    {
+        return array_values(array_unique(array_filter([
+            'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif',
+            strtolower((string) $asset->extension),
+        ])));
+    }
+
+    protected function customDownloadError(string $message, array $errors = []): JsonResponse
+    {
+        return response()->json(['message' => $message, 'errors' => $errors], 422);
+    }
+
+    /**
+     * Sends the converted image from memory, so no temp file is shared between requests.
+     */
+    protected function customDownloadResponse(string $content, string $mimeType, string $fileName)
+    {
+        $fileName = str_replace(['/', '\\'], '_', $fileName);
+        $fallback = preg_replace('/[^\x20-\x7e]|%/', '_', Str::ascii($fileName)) ?: 'download';
+
+        return response($content, 200, [
+            'Content-Type'        => $mimeType,
+            'Content-Length'      => strlen($content),
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $fileName, $fallback),
+        ]);
     }
 
     public function rename(Request $request): JsonResponse

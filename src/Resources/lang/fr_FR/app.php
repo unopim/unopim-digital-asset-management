@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Nombre maximum de requêtes de marquage IA par minute (1-120). Réduisez cette valeur pour correspondre à la limite de débit de votre fournisseur IA.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Éditeur d\'images',
-                'description'    => 'La plus grande sortie que l\'outil de recadrage et de redimensionnement peut créer. Les valeurs au-dessus du plafond de sécurité sont refusées.',
-                'max-dimension'  => [
-                    'label' => 'Largeur / hauteur maximale (px)',
-                    'hint'  => 'Côté le plus long, entre 100 et 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Taille maximale de l\'image (mégapixels)',
-                    'hint'  => 'Taille totale la plus grande, entre 1 et 200 mégapixels (par exemple 9000 x 9000 px = 81 MP). Les grandes valeurs nécessitent aussi assez de mémoire PHP.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Répertoire introuvable.',

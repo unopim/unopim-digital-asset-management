@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Tekoälymerkintäpyyntöjen enimmäismäärä minuutissa (1-120). Pienennä tätä arvoa vastaamaan tekoälyntarjoajasi nopeusrajoitusta.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Kuvaeditori',
-                'description'    => 'Suurin tulos, jonka rajaus- ja skaalaustyökalu saa luoda. Turvarajan ylittävät arvot hylätään.',
-                'max-dimension'  => [
-                    'label' => 'Suurin leveys / korkeus (px)',
-                    'hint'  => 'Pisin sivu, 100–30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Suurin kuvakoko (megapikseliä)',
-                    'hint'  => 'Suurin kokonaiskoko, 1–200 megapikseliä (esimerkiksi 9000 x 9000 px = 81 MP). Suuret arvot vaativat myös riittävästi PHP-muistia.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Hakemistoa ei löydy.',

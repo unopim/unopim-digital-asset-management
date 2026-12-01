@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Numărul maxim de solicitări de etichetare AI pe minut (1-120). Reduceți această valoare pentru a se potrivi cu limita de rată a furnizorului dvs. de AI.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Editor de imagini',
-                'description'    => 'Cel mai mare rezultat pe care îl poate crea instrumentul de decupare și redimensionare. Valorile peste plafonul de siguranță sunt respinse.',
-                'max-dimension'  => [
-                    'label' => 'Lățime / înălțime maximă (px)',
-                    'hint'  => 'Cea mai lungă latură, între 100 și 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Dimensiunea maximă a imaginii (megapixeli)',
-                    'hint'  => 'Cea mai mare dimensiune totală, între 1 și 200 megapixeli (de exemplu 9000 x 9000 px = 81 MP). Valorile mari necesită și suficientă memorie PHP.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Directorul nu a fost găsit.',

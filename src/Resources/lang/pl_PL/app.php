@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Maksymalna liczba żądań tagowania AI na minutę (1-120). Obniż tę wartość, aby dopasować ją do limitu szybkości dostawcy AI.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Edytor obrazów',
-                'description'    => 'Największy wynik, jaki może utworzyć narzędzie przycinania i zmiany rozmiaru. Wartości powyżej limitu bezpieczeństwa są odrzucane.',
-                'max-dimension'  => [
-                    'label' => 'Maksymalna szerokość / wysokość (px)',
-                    'hint'  => 'Najdłuższy bok, od 100 do 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Maksymalny rozmiar obrazu (megapiksele)',
-                    'hint'  => 'Największy łączny rozmiar, od 1 do 200 megapikseli (na przykład 9000 x 9000 px = 81 MP). Duże wartości wymagają też wystarczającej pamięci PHP.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Katalog nie został znaleziony.',

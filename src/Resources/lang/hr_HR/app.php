@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Maksimalan broj zahtjeva AI označavanja po minuti (1-120). Smanjite ovu vrijednost kako biste je uskladili s ograničenjem brzine vašeg AI pružatelja.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Uređivač slika',
-                'description'    => 'Najveći rezultat koji alat za obrezivanje i promjenu veličine smije stvoriti. Vrijednosti iznad sigurnosne granice se odbijaju.',
-                'max-dimension'  => [
-                    'label' => 'Najveća širina / visina (px)',
-                    'hint'  => 'Najdulja strana, između 100 i 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Najveća veličina slike (megapikseli)',
-                    'hint'  => 'Najveća ukupna veličina, između 1 i 200 megapiksela (na primjer 9000 x 9000 px = 81 MP). Velike vrijednosti trebaju i dovoljno PHP memorije.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Direktorij nije pronađen.',

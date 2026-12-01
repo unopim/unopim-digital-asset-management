@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Numero massimo di richieste di tagging IA al minuto (1-120). Riduci questo valore per adeguarlo al limite di frequenza del tuo provider IA.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Editor immagini',
-                'description'    => 'Il risultato più grande che lo strumento di ritaglio e ridimensionamento può creare. I valori oltre il limite di sicurezza vengono rifiutati.',
-                'max-dimension'  => [
-                    'label' => 'Larghezza / altezza massima (px)',
-                    'hint'  => 'Lato più lungo, tra 100 e 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Dimensione massima dell\'immagine (megapixel)',
-                    'hint'  => 'Dimensione totale massima, tra 1 e 200 megapixel (ad esempio 9000 x 9000 px = 81 MP). Valori elevati richiedono anche memoria PHP sufficiente.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Directory non trovata.',

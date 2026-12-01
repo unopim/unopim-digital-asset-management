@@ -789,7 +789,7 @@
                                     <x-admin::form.control-group.control
                                         type="text"
                                         name="width"
-                                        rules="required"
+                                        rules="required|integer|min_value:1|max_value:{{ app(\Webkul\DAM\Services\ImageEditLimits::class)->maxDimension() }}"
                                         :value="old('width')"
                                         v-model="selectedItemWidth"
                                         :label="trans('dam::app.admin.dam.asset.edit.custom-download.width')"
@@ -807,7 +807,7 @@
                                     <x-admin::form.control-group.control
                                         type="text"
                                         name="height"
-                                        rules="required"
+                                        rules="required|integer|min_value:1|max_value:{{ app(\Webkul\DAM\Services\ImageEditLimits::class)->maxDimension() }}"
                                         :value="old('height')"
                                         v-model="selectedItemHeight"
                                         :label="trans('dam::app.admin.dam.asset.edit.custom-download.height')"

@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Maksimalt antall AI-taggeforespørsler per minutt (1-120). Reduser denne verdien for å matche hastighetsgrensen til AI-leverandøren din.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Bilderedigering',
-                'description'    => 'Det største resultatet beskjærings- og skaleringsverktøyet kan lage. Verdier over sikkerhetstaket avvises.',
-                'max-dimension'  => [
-                    'label' => 'Maks bredde / høyde (px)',
-                    'hint'  => 'Lengste side, mellom 100 og 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Maks bildestørrelse (megapiksler)',
-                    'hint'  => 'Største totale størrelse, mellom 1 og 200 megapiksler (for eksempel 9000 x 9000 px = 81 MP). Store verdier trenger også nok PHP-minne.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Mappen ble ikke funnet.',

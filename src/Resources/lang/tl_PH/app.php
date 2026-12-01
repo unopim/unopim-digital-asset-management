@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Pinakamataas na bilang ng AI tagging request bawat minuto (1-120). Babaan ito upang tumugma sa rate limit ng iyong AI provider.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Editor ng Larawan',
-                'description'    => 'Ang pinakamalaking larawang maaaring gawin ng kagamitang pang-crop at pambago ng laki. Tinatanggihan ang mga halagang lampas sa pinakamataas na ligtas na hangganan.',
-                'max-dimension'  => [
-                    'label' => 'Pinakamalaking lapad / taas (px)',
-                    'hint'  => 'Pinakamahabang gilid, mula 100 hanggang 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Pinakamalaking laki ng larawan (megapixel)',
-                    'hint'  => 'Pinakamalaking kabuuang laki, mula 1 hanggang 200 megapixel (halimbawa 9000 x 9000 px = 81 MP). Kailangan din ng sapat na memorya ng PHP para sa malalaking halaga.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Hindi nahanap ang direktoryo.',

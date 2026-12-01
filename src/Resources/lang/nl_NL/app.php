@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Maximaal aantal AI-tagverzoeken per minuut (1-120). Verlaag deze waarde om aan de snelheidslimiet van uw AI-provider te voldoen.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Afbeeldingseditor',
-                'description'    => 'De grootste uitvoer die het bijsnijd- en schaalgereedschap mag maken. Waarden boven het veiligheidsplafond worden geweigerd.',
-                'max-dimension'  => [
-                    'label' => 'Maximale breedte / hoogte (px)',
-                    'hint'  => 'Langste zijde, tussen 100 en 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Maximale afbeeldingsgrootte (megapixel)',
-                    'hint'  => 'Grootste totale grootte, tussen 1 en 200 megapixel (bijvoorbeeld 9000 x 9000 px = 81 MP). Grote waarden vereisen ook genoeg PHP-geheugen.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Map niet gevonden.',

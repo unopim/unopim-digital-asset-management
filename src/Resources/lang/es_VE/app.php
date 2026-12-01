@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Número máximo de solicitudes de etiquetado IA por minuto (1-120). Reduce este valor para ajustarlo al límite de tu proveedor de IA.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Editor de imágenes',
-                'description'    => 'La salida más grande que puede crear la herramienta de recorte y redimensionado. Se rechazan los valores por encima del límite de seguridad.',
-                'max-dimension'  => [
-                    'label' => 'Ancho / alto máximo (px)',
-                    'hint'  => 'Lado más largo, entre 100 y 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Tamaño máximo de imagen (megapíxeles)',
-                    'hint'  => 'Tamaño total más grande, entre 1 y 200 megapíxeles (por ejemplo 9000 x 9000 px = 81 MP). Los valores grandes también necesitan suficiente memoria PHP.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Directorio no encontrado.',

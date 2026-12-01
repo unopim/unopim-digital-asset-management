@@ -809,18 +809,6 @@ return [
                     'hint'  => 'Maximum AI tagging requests per minute (1-120). Lower this to match your AI provider\'s rate limit.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Image Editor',
-                'description'    => 'Largest output the crop and resize tool may create. Values above the safety ceiling are rejected.',
-                'max-dimension'  => [
-                    'label' => 'Maximum width / height (px)',
-                    'hint'  => 'Largest side length, between 100 and 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Maximum image size (megapixels)',
-                    'hint'  => 'Largest total size, between 1 and 200 megapixels (for example 9000 x 9000 px = 81 MP). Large values also need enough PHP memory.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Directory not found.',

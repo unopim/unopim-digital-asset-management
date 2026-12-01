@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Số lượng yêu cầu gắn thẻ AI tối đa mỗi phút (1-120). Giảm giá trị này để phù hợp với giới hạn tốc độ của nhà cung cấp AI của bạn.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Trình chỉnh sửa ảnh',
-                'description'    => 'Kết quả lớn nhất mà công cụ cắt và đổi kích thước được tạo. Giá trị vượt mức an toàn sẽ bị từ chối.',
-                'max-dimension'  => [
-                    'label' => 'Chiều rộng / chiều cao tối đa (px)',
-                    'hint'  => 'Cạnh dài nhất, từ 100 đến 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Kích thước ảnh tối đa (megapixel)',
-                    'hint'  => 'Tổng kích thước lớn nhất, từ 1 đến 200 megapixel (ví dụ 9000 x 9000 px = 81 MP). Giá trị lớn cũng cần đủ bộ nhớ PHP.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Không tìm thấy thư mục.',

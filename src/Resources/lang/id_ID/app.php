@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Jumlah maksimum permintaan penandaan AI per menit (1-120). Turunkan nilai ini agar sesuai dengan batas laju penyedia AI Anda.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Editor Gambar',
-                'description'    => 'Hasil terbesar yang boleh dibuat oleh alat potong dan ubah ukuran. Nilai di atas batas aman ditolak.',
-                'max-dimension'  => [
-                    'label' => 'Lebar / tinggi maksimum (px)',
-                    'hint'  => 'Sisi terpanjang, antara 100 dan 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Ukuran gambar maksimum (megapiksel)',
-                    'hint'  => 'Ukuran total terbesar, antara 1 dan 200 megapiksel (misalnya 9000 x 9000 px = 81 MP). Nilai besar juga membutuhkan memori PHP yang cukup.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'Direktori tidak ditemukan.',

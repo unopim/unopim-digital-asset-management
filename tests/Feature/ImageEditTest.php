@@ -575,8 +575,10 @@ it('should return 422 instead of 500 when resize dimensions are too large', func
 
 function setResizeLimits(int $maxDimension, int $maxMegapixels): void
 {
-    DamConfiguration::updateOrCreate(['key' => 'DAM_IMAGE_EDIT_MAX_DIMENSION'], ['value' => (string) $maxDimension]);
-    DamConfiguration::updateOrCreate(['key' => 'DAM_IMAGE_EDIT_MAX_MEGAPIXELS'], ['value' => (string) $maxMegapixels]);
+    config([
+        'dam.image_edit.max_dimension'  => $maxDimension,
+        'dam.image_edit.max_megapixels' => $maxMegapixels,
+    ]);
 }
 
 it('should return 422 when a single resize dimension would produce a too large image', function () {
@@ -597,7 +599,7 @@ it('should resize up to the configured maximum dimension', function () {
     ])->assertOk();
 });
 
-it('should use the admin configured limits instead of the defaults', function () {
+it('should use the env configured limits instead of the defaults', function () {
     setResizeLimits(800, 1);
     $asset = imageAsset($this->disk);
 
@@ -635,7 +637,7 @@ it('should reject a resize under the side limit that exceeds the megapixel limit
 it('should allow 9000 px on a square image with the default limits', function () {
     $limits = app(ImageEditLimits::class);
 
-    expect($limits->maxDimension())->toBe(10000)
+    expect($limits->maxDimension())->toBe(9000)
         ->and($limits->maxPixels())->toBeGreaterThanOrEqual(9000 * 9000);
 });
 
@@ -666,50 +668,68 @@ it('should reject a resize that does not fit in the PHP memory limit', function 
     expect(Storage::disk($this->disk)->get($asset->path))->toBe($original);
 });
 
-it('should refuse saving limits above the safety ceiling on the DAM configuration page', function () {
-    $this->postJson(route('admin.dam.configuration.update'), [
-        'DAM_IMAGE_EDIT_MAX_DIMENSION'  => ImageEditLimits::MAX_DIMENSION_CEILING + 1,
-        'DAM_IMAGE_EDIT_MAX_MEGAPIXELS' => ImageEditLimits::MAX_MEGAPIXELS_CEILING + 1,
-    ])->assertUnprocessable()
-        ->assertJsonValidationErrors(['DAM_IMAGE_EDIT_MAX_DIMENSION', 'DAM_IMAGE_EDIT_MAX_MEGAPIXELS']);
-
-    expect(DamConfiguration::find('DAM_IMAGE_EDIT_MAX_DIMENSION'))->toBeNull();
-});
-
-it('should save valid limits from the DAM configuration page', function () {
-    $this->post(route('admin.dam.configuration.update'), [
-        'DAM_IMAGE_EDIT_MAX_DIMENSION'  => '12000',
-        'DAM_IMAGE_EDIT_MAX_MEGAPIXELS' => '150',
-    ])->assertRedirect(route('admin.dam.configuration.index'))
-        ->assertSessionHasNoErrors();
+it('should fall back to the defaults when an env limit is not a positive whole number', function (mixed $envValue) {
+    config([
+        'dam.image_edit.max_dimension'  => $envValue,
+        'dam.image_edit.max_megapixels' => $envValue,
+    ]);
 
     $limits = app(ImageEditLimits::class);
 
-    expect($limits->maxDimension())->toBe(12000)
-        ->and($limits->maxMegapixels())->toBe(150);
+    expect($limits->maxDimension())->toBe(ImageEditLimits::DEFAULT_DIMENSION)
+        ->and($limits->maxMegapixels())->toBe(ImageEditLimits::DEFAULT_MEGAPIXELS);
+})->with([0, -1, 'abc', '', '1.5', null]);
+
+it('should raise an env limit below the minimum to the minimum', function () {
+    setResizeLimits(50, 1);
+
+    expect(app(ImageEditLimits::class)->maxDimension())->toBe(ImageEditLimits::MIN_DIMENSION);
 });
 
-it('should fall back to the defaults when the limits are saved empty', function () {
-    $this->post(route('admin.dam.configuration.update'), [
-        'DAM_IMAGE_EDIT_MAX_DIMENSION'  => '',
-        'DAM_IMAGE_EDIT_MAX_MEGAPIXELS' => '',
-    ])->assertRedirect();
-
-    $limits = app(ImageEditLimits::class);
-
-    expect($limits->maxDimension())->toBe(10000)
-        ->and($limits->maxMegapixels())->toBe(100);
-});
-
-it('should show the resize limit fields on the DAM configuration page', function () {
-    setResizeLimits(9000, 90);
-
+it('should not offer the image editor limits on the DAM configuration page', function () {
     $this->get(route('admin.dam.configuration.index'))
         ->assertOk()
-        ->assertSee('name="DAM_IMAGE_EDIT_MAX_DIMENSION"', false)
-        ->assertSee('name="DAM_IMAGE_EDIT_MAX_MEGAPIXELS"', false)
-        ->assertSee('value="9000"', false)
-        ->assertSee(trans('dam::app.admin.configuration.image-editor.max-megapixels.label'));
+        ->assertDontSee('DAM_IMAGE_EDIT_MAX_DIMENSION', false)
+        ->assertDontSee('DAM_IMAGE_EDIT_MAX_MEGAPIXELS', false);
+});
+
+it('should ignore image editor limits posted to or stored in the DAM configuration', function () {
+    // A value saved by the earlier configuration page must not override the env limit.
+    DamConfiguration::updateOrCreate(['key' => 'DAM_IMAGE_EDIT_MAX_DIMENSION'], ['value' => '500']);
+
+    $this->post(route('admin.dam.configuration.update'), [
+        'DAM_IMAGE_EDIT_MAX_DIMENSION'  => '600',
+        'DAM_IMAGE_EDIT_MAX_MEGAPIXELS' => '1',
+    ])->assertRedirect(route('admin.dam.configuration.index'));
+
+    $asset = imageAsset($this->disk);
+
+    $this->postJson(route('admin.dam.assets.image_edit.resize', $asset->id), ['width' => 1000])
+        ->assertOk();
+
+    expect(app(ImageEditLimits::class)->maxDimension())->toBe(ImageEditLimits::DEFAULT_DIMENSION);
+});
+
+it('should give the crop scale inputs the env limits for browser validation', function () {
+    setResizeLimits(700, 5);
+    $asset = imageAsset($this->disk);
+
+    $this->get(route('admin.dam.assets.edit', $asset->id))
+        ->assertOk()
+        ->assertSee('"maxDimension":700', false)
+        ->assertSee('"maxMegapixels":5', false)
+        ->assertSee('min="1" max="700" step="1"', false)
+        ->assertSee('cropScaleError', false);
+});
+
+it('should refuse a crop scale above the max side on the server too', function () {
+    $asset = imageAsset($this->disk);
+
+    $this->postJson(route('admin.dam.assets.image_edit.resize', $asset->id), [
+        'crop_x' => 0, 'crop_y' => 0, 'crop_w' => 100, 'crop_h' => 100,
+        'width'  => ImageEditLimits::DEFAULT_DIMENSION + 1,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['width']);
 });
 
 it('should not add DAM settings to the core system configuration', function () {

@@ -807,18 +807,6 @@ return [
                     'hint'  => 'Nombre màxim de sol·licituds d\'etiquetatge IA per minut (1-120). Redueix-ho per ajustar-te al límit del teu proveïdor d\'IA.',
                 ],
             ],
-            'image-editor' => [
-                'title'          => 'Editor d\'imatges',
-                'description'    => 'La sortida més gran que pot crear l\'eina de retall i redimensionament. Es rebutgen els valors per sobre del límit de seguretat.',
-                'max-dimension'  => [
-                    'label' => 'Amplada / alçada màxima (px)',
-                    'hint'  => 'Costat més llarg, entre 100 i 30000 px.',
-                ],
-                'max-megapixels' => [
-                    'label' => 'Mida màxima de la imatge (megapíxels)',
-                    'hint'  => 'Mida total més gran, entre 1 i 200 megapíxels (per exemple 9000 x 9000 px = 81 MP). Els valors grans també necessiten prou memòria PHP.',
-                ],
-            ],
         ],
         'explorer' => [
             'not-found'         => 'No s\'ha trobat el directori.',
