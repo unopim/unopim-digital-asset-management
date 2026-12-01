@@ -43,7 +43,6 @@ Route::group([
             Route::post('/upload-folder', 'uploadFolder')->name('admin.dam.assets.upload_folder');
             Route::post('/re-upload', 'reUpload')->name('admin.dam.assets.re_upload');
             Route::delete('/destroy/{id}', 'destroy')->name('admin.dam.assets.destroy');
-            Route::post('/mass-update', 'massUpdate')->name('admin.dam.assets.mass_update');
             Route::post('/mass-delete', 'massDestroy')->name('admin.dam.assets.mass_delete');
 
             Route::get('download/{id}', 'download')->name('admin.dam.assets.download');
@@ -150,7 +149,6 @@ Route::group([
         Route::post('/store', 'store')->name('admin.dam.directory.store');
         Route::post('/update', 'update')->name('admin.dam.directory.update');
         Route::delete('/destroy/{id}', 'destroy')->name('admin.dam.directory.destroy');
-        Route::post('/copy', 'copy')->name('admin.dam.directory.copy');
         Route::get('zip-download/{id}', 'downloadArchive')->name('admin.dam.directory.zip_download');
         Route::post('/copy-structure', 'copyStructure')->name('admin.dam.directory.copy_structure');
         Route::post('/moved', 'moved')->name('admin.dam.directory.moved');

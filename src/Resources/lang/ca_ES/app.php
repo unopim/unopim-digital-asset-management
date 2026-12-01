@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Alguna cosa ha anat malament. Torneu-ho a provar.',
                     'failed-download-directory'                 => 'No s\'ha pogut crear el fitxer zip.',
                     'not-allowed'                               => 'No es permet la pujada de fitxers d\'script.',
-                    'copy-success'                              => 'Carpeta copiada correctament.',
                     'name-unique'                               => 'El nom del directori ha de ser únic dins del mateix directori pare.',
                     'name-reserved'                             => 'El nom del directori no pot ser "." ni "..".',
                     'name-too-long'                             => 'El nom del directori no pot superar els :max bytes.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'L\'actiu ":assets" està vinculat a un producte o una categoria. Desvinculeu-lo abans d\'eliminar-lo.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Eliminació massiva realitzada correctament.',
-                    'mass-update-success'                 => 'Actualització massiva realitzada correctament.',
                     'files-upload-success'                => 'Fitxers pujats correctament.',
                     'file-upload-success'                 => 'Fitxer pujat correctament.',
                     'not-found'                           => 'Fitxer no trobat',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Veure',
             'upload'           => 'Pujar',
             're_upload'        => 'Tornar a Pujar',
-            'mass_update'      => 'Actualització Massiva',
             'mass_delete'      => 'Eliminació Massiva',
             'download'         => 'Descarregar',
             'custom_download'  => 'Descàrrega Personalitzada',

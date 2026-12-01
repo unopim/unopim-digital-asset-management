@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
                     'failed-download-directory'                 => 'فشل في إنشاء الملف المضغوط.',
                     'not-allowed'                               => 'رفع ملفات السكربت غير مسموح به.',
-                    'copy-success'                              => 'تم نسخ المجلد بنجاح.',
                     'name-unique'                               => 'يجب أن يكون اسم الدليل فريداً ضمن نفس الدليل الأصلي.',
                     'name-reserved'                             => 'لا يمكن أن يكون اسم المجلد "." أو "..".',
                     'name-too-long'                             => 'لا يجوز أن يتجاوز اسم المجلد :max بايت.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'الأصل ":assets" مرتبط بمنتج أو فئة. يرجى فصله قبل الحذف.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'تم الحذف الجماعي بنجاح.',
-                    'mass-update-success'                 => 'تم التحديث الجماعي بنجاح.',
                     'files-upload-success'                => 'تم تحميل الملفات بنجاح.',
                     'file-upload-success'                 => 'تم تحميل الملف بنجاح.',
                     'not-found'                           => 'لم يتم العثور على الملف',
@@ -693,7 +691,6 @@ return [
             'view'             => 'عرض',
             'upload'           => 'تحميل',
             're_upload'        => 'إعادة تحميل',
-            'mass_update'      => 'تحديث جماعي',
             'mass_delete'      => 'حذف جماعي',
             'download'         => 'تحميل',
             'custom_download'  => 'تحميل مخصص',

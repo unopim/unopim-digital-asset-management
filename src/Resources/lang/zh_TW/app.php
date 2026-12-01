@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => '發生錯誤，請再試一次。',
                     'failed-download-directory'                 => '建立 zip 檔案失敗。',
                     'not-allowed'                               => '不允許上傳指令碼檔案。',
-                    'copy-success'                              => '資料夾複製成功。',
                     'name-unique'                               => '目錄名稱在同一父目錄中必須唯一。',
                     'name-reserved'                             => '目錄名稱不能為「.」或「..」。',
                     'name-too-long'                             => '資料夾名稱不能超過 :max 位元組。',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => '資源「:assets」已連結到產品或分類。刪除前請先取消連結。',
                 'datagrid'                                => [
                     'mass-delete-success'                 => '大量刪除成功。',
-                    'mass-update-success'                 => '批量更新成功。',
                     'files-upload-success'                => '檔案上傳成功。',
                     'file-upload-success'                 => '檔案上傳成功。',
                     'not-found'                           => '找不到檔案',
@@ -693,7 +691,6 @@ return [
             'view'             => '檢視',
             'upload'           => '上傳',
             're_upload'        => '重新上傳',
-            'mass_update'      => '大量更新',
             'mass_delete'      => '大量刪除',
             'download'         => '下載',
             'custom_download'  => '自訂下載',

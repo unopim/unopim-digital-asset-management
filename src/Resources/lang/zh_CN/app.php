@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => '出了点问题，请重试。',
                     'failed-download-directory'                 => '无法创建 zip 文件。',
                     'not-allowed'                               => '不允许上传脚本文件。',
-                    'copy-success'                              => '文件夹复制成功。',
                     'name-unique'                               => '目录名称在同一父目录中必须唯一。',
                     'name-reserved'                             => '目录名称不能为“.”或“..”。',
                     'name-too-long'                             => '文件夹名称不能超过 :max 字节。',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => '资源":assets"已关联到产品或分类。删除前请先取消关联。',
                 'datagrid'                                => [
                     'mass-delete-success'                 => '批量删除成功。',
-                    'mass-update-success'                 => '批量更新成功。',
                     'files-upload-success'                => '文件上传成功。',
                     'file-upload-success'                 => '文件上传成功。',
                     'not-found'                           => '未找到文件',
@@ -693,7 +691,6 @@ return [
             'view'             => '查看',
             'upload'           => '上传',
             're_upload'        => '重新上传',
-            'mass_update'      => '批量更新',
             'mass_delete'      => '批量删除',
             'download'         => '下载',
             'custom_download'  => '自定义下载',

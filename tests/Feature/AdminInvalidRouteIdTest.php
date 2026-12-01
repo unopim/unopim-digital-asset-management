@@ -3,6 +3,7 @@
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Webkul\DAM\Models\Asset;
 
 /**
  * Every admin DAM route that takes a numeric id, as [method, uri] pairs.
@@ -63,7 +64,7 @@ it('returns 404 without querying the database for a non-numeric or oversized id'
 ]);
 
 it('still resolves a normal id on the show route', function () {
-    $asset = \Webkul\DAM\Models\Asset::factory()->create();
+    $asset = Asset::factory()->create();
 
     $this->getJson(route('admin.dam.assets.show', $asset->id))->assertOk();
 });

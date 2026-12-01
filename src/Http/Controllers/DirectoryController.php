@@ -329,15 +329,6 @@ class DirectoryController
         ]);
     }
 
-    public function copy(Request $request): JsonResponse
-    {
-
-        return new JsonResponse([
-            'message' => trans('dam::app.admin.dam.index.directory.copy-success'),
-            'data'    => null,
-        ]);
-    }
-
     public function copyStructure(Request $request): JsonResponse
     {
         $request->validate(

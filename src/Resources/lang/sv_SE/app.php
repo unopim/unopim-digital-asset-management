@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Något gick fel. Försök igen.',
                     'failed-download-directory'                 => 'Det gick inte att skapa zip-filen.',
                     'not-allowed'                               => 'Uppladdning av skriptfiler är inte tillåten.',
-                    'copy-success'                              => 'Mappen kopierades.',
                     'name-unique'                               => 'Mappnamnet måste vara unikt inom samma överordnade mapp.',
                     'name-reserved'                             => 'Katalognamnet får inte vara "." eller "..".',
                     'name-too-long'                             => 'Mappnamnet får inte vara längre än :max byte.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'Tillgången ":assets" är kopplad till en produkt eller kategori. Koppla bort innan du tar bort.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Massborttagning genomförd.',
-                    'mass-update-success'                 => 'Massuppdatering slutförd.',
                     'files-upload-success'                => 'Filer uppladdade.',
                     'file-upload-success'                 => 'Fil uppladdad.',
                     'not-found'                           => 'Fil hittades inte',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Visa',
             'upload'           => 'Ladda upp',
             're_upload'        => 'Ladda upp igen',
-            'mass_update'      => 'Massuppdatering',
             'mass_delete'      => 'Massborttagning',
             'download'         => 'Ladda ner',
             'custom_download'  => 'Anpassad nedladdning',

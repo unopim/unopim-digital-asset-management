@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Er is iets misgegaan. Probeer het opnieuw.',
                     'failed-download-directory'                 => 'Mislukt om het zipbestand te maken.',
                     'not-allowed'                               => 'Het uploaden van scriptbestanden is niet toegestaan.',
-                    'copy-success'                              => 'Map succesvol gekopieerd.',
                     'name-unique'                               => 'De mapnaam moet uniek zijn binnen dezelfde bovenliggende map.',
                     'name-reserved'                             => 'De mapnaam mag niet "." of ".." zijn.',
                     'name-too-long'                             => 'De mapnaam mag niet langer zijn dan :max bytes.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'Asset ":assets" is gekoppeld aan een product of categorie. Ontkoppel voordat je verwijdert.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Massa verwijdering succesvol.',
-                    'mass-update-success'                 => 'Massa-update geslaagd.',
                     'files-upload-success'                => 'Bestanden succesvol geüpload.',
                     'file-upload-success'                 => 'Bestand succesvol geüpload.',
                     'not-found'                           => 'Bestand niet gevonden',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Bekijken',
             'upload'           => 'Uploaden',
             're_upload'        => 'Opnieuw Uploaden',
-            'mass_update'      => 'Massa Bijwerken',
             'mass_delete'      => 'Massa Verwijderen',
             'download'         => 'Downloaden',
             'custom_download'  => 'Aangepaste Download',

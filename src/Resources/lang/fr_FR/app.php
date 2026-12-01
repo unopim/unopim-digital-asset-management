@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Une erreur s\'est produite. Veuillez réessayer.',
                     'failed-download-directory'                 => 'Échec de la création du fichier zip.',
                     'not-allowed'                               => 'Le téléchargement de fichiers de script n\'est pas autorisé.',
-                    'copy-success'                              => 'Dossier copié avec succès.',
                     'name-unique'                               => 'Le nom du répertoire doit être unique dans le même répertoire parent.',
                     'name-reserved'                             => 'Le nom du répertoire ne peut pas être « . » ou « .. ».',
                     'name-too-long'                             => 'Le nom du dossier ne peut pas dépasser :max octets.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'La ressource ":assets" est liée à un produit ou une catégorie. Détachez-la avant de supprimer.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Suppression en masse réussie.',
-                    'mass-update-success'                 => 'Mise à jour en masse réussie.',
                     'files-upload-success'                => 'Fichiers téléchargés avec succès.',
                     'file-upload-success'                 => 'Fichier téléchargé avec succès.',
                     'not-found'                           => 'Fichier non trouvé',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Voir',
             'upload'           => 'Télécharger',
             're_upload'        => 'Re-Télécharger',
-            'mass_update'      => 'Mise à jour en masse',
             'mass_delete'      => 'Suppression en masse',
             'download'         => 'Télécharger',
             'custom_download'  => 'Téléchargement personnalisé',

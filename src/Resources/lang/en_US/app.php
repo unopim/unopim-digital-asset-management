@@ -159,7 +159,6 @@ return [
                     'something-wrong'                           => 'Something went wrong. Please try again.',
                     'failed-download-directory'                 => 'Failed to create the zip file.',
                     'not-allowed'                               => 'Uploading script files is not allowed.',
-                    'copy-success'                              => 'Folder copied successfully.',
                     'name-unique'                               => 'The directory name must be unique within the same parent directory.',
                     'name-reserved'                             => 'The directory name cannot be "." or "..".',
                     'name-too-long'                             => 'The directory name may not be longer than :max bytes.',
@@ -497,7 +496,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'Asset ":assets" is linked to a product or category. Unlink before deleting.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Mass Deleted Successfully.',
-                    'mass-update-success'                 => 'Mass Updated Successfully.',
                     'files-upload-success'                => 'Files Uploaded Successfully.',
                     'file-upload-success'                 => 'File Uploaded Successfully.',
                     'not-found'                           => 'File not Found',
@@ -695,7 +693,6 @@ return [
             'view'             => 'View',
             'upload'           => 'Upload',
             're_upload'        => 'Re-Upload',
-            'mass_update'      => 'Mass Update',
             'mass_delete'      => 'Mass Delete',
             'download'         => 'Download',
             'custom_download'  => 'Custom Download',

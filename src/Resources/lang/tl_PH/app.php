@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Nagkaroon ng problema. Pakisubukang muli.',
                     'failed-download-directory'                 => 'Nabigong gawin ang zip file.',
                     'not-allowed'                               => 'Hindi pinapayagan ang pag-upload ng mga script file.',
-                    'copy-success'                              => 'Matagumpay na nakopya ang folder.',
                     'name-unique'                               => 'Ang pangalan ng direktoryo ay dapat natatangi sa loob ng parehong parent na direktoryo.',
                     'name-reserved'                             => 'Hindi maaaring "." o ".." ang pangalan ng direktoryo.',
                     'name-too-long'                             => 'Ang pangalan ng folder ay hindi maaaring lumampas sa :max byte.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'Ang asset na ":assets" ay naka-link sa isang produkto o kategorya. I-unlink bago tanggalin.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Matagumpay na Natanggal nang Maramihan.',
-                    'mass-update-success'                 => 'Matagumpay na na-update ang lahat.',
                     'files-upload-success'                => 'Matagumpay na Na-upload ang mga File.',
                     'file-upload-success'                 => 'Matagumpay na Na-upload ang File.',
                     'not-found'                           => 'Walang Nahanap na File',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Tingnan',
             'upload'           => 'Mag-upload',
             're_upload'        => 'Muling Mag-upload',
-            'mass_update'      => 'Maramihang Update',
             'mass_delete'      => 'Maramihang Pagtanggal',
             'download'         => 'I-download',
             'custom_download'  => 'Custom na Download',

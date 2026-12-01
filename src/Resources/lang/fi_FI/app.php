@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Jokin meni pieleen. Yritä uudelleen.',
                     'failed-download-directory'                 => 'Zip-tiedoston luominen epäonnistui.',
                     'not-allowed'                               => 'Komentosarjatiedostojen lähettäminen ei ole sallittua.',
-                    'copy-success'                              => 'Kansio kopioitu onnistuneesti.',
                     'name-unique'                               => 'Hakemiston nimen on oltava yksilöllinen samassa ylähakemistossa.',
                     'name-reserved'                             => 'Kansion nimi ei voi olla "." tai "..".',
                     'name-too-long'                             => 'Kansion nimi saa olla enintään :max tavua pitkä.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'Resurssi ":assets" on liitetty tuotteeseen tai luokkaan. Poista linkitys ennen poistamista.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Joukkopoisto onnistui.',
-                    'mass-update-success'                 => 'Joukkomuutos onnistui.',
                     'files-upload-success'                => 'Tiedostot lähetetty onnistuneesti.',
                     'file-upload-success'                 => 'Tiedosto lähetetty onnistuneesti.',
                     'not-found'                           => 'Tiedostoa ei löytynyt',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Näytä',
             'upload'           => 'Lähetä',
             're_upload'        => 'Lähetä uudelleen',
-            'mass_update'      => 'Joukkopäivitys',
             'mass_delete'      => 'Joukkopoisto',
             'download'         => 'Lataa',
             'custom_download'  => 'Mukautettu lataus',

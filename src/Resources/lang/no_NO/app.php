@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Noe gikk galt. Prøv igjen.',
                     'failed-download-directory'                 => 'Kunne ikke opprette zip-filen.',
                     'not-allowed'                               => 'Opplasting av skriptfiler er ikke tillatt.',
-                    'copy-success'                              => 'Mappen er kopiert.',
                     'name-unique'                               => 'Mappenavnet må være unikt i samme overordnede mappe.',
                     'name-reserved'                             => 'Mappenavnet kan ikke være "." eller "..".',
                     'name-too-long'                             => 'Mappenavnet kan ikke være lengre enn :max byte.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'Ressursen ":assets" er koblet til et produkt eller en kategori. Koble fra før du sletter.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Masseslettet.',
-                    'mass-update-success'                 => 'Masseoppдatering vellykket.',
                     'files-upload-success'                => 'Filer lastet opp.',
                     'file-upload-success'                 => 'Fil lastet opp.',
                     'not-found'                           => 'Fil ikke funnet',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Vis',
             'upload'           => 'Last opp',
             're_upload'        => 'Last opp på nytt',
-            'mass_update'      => 'Masseoppdatering',
             'mass_delete'      => 'Masseslett',
             'download'         => 'Last ned',
             'custom_download'  => 'Tilpasset nedlasting',

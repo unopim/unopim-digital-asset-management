@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Nešto je pošlo po zlu. Pokušajte ponovno.',
                     'failed-download-directory'                 => 'Neuspješno stvaranje zip datoteke.',
                     'not-allowed'                               => 'Prijenos skriptnih datoteka nije dopušten.',
-                    'copy-success'                              => 'Mapa je uspješno kopirana.',
                     'name-unique'                               => 'Naziv direktorija mora biti jedinstven unutar istog nadređenog direktorija.',
                     'name-reserved'                             => 'Naziv direktorija ne može biti "." ili "..".',
                     'name-too-long'                             => 'Naziv mape ne smije biti dulji od :max bajtova.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'Resurs ":assets" povezan je s proizvodom ili kategorijom. Odvojite ga prije brisanja.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Masovno brisanje uspješno.',
-                    'mass-update-success'                 => 'Masovno ažuriranje uspješno.',
                     'files-upload-success'                => 'Datoteke su uspješno prenesene.',
                     'file-upload-success'                 => 'Datoteka je uspješno prenesena.',
                     'not-found'                           => 'Datoteka nije pronađena',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Pregled',
             'upload'           => 'Prenesi',
             're_upload'        => 'Ponovno prenesi',
-            'mass_update'      => 'Masovno ažuriranje',
             'mass_delete'      => 'Masovno brisanje',
             'download'         => 'Preuzmi',
             'custom_download'  => 'Prilagođeno preuzimanje',

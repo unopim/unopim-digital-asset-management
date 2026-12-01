@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Ceva nu a mers bine. Vă rugăm să încercați din nou.',
                     'failed-download-directory'                 => 'Crearea fișierului zip a eșuat.',
                     'not-allowed'                               => 'Încărcarea fișierelor de tip script nu este permisă.',
-                    'copy-success'                              => 'Dosarul a fost copiat cu succes.',
                     'name-unique'                               => 'Numele directorului trebuie să fie unic în același director părinte.',
                     'name-reserved'                             => 'Numele directorului nu poate fi „.” sau „..”.',
                     'name-too-long'                             => 'Numele dosarului nu poate depăși :max octeți.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'Activul ":assets" este asociat unui produs sau unei categorii. Dezasociați-l înainte de ștergere.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Ștergere în masă efectuată cu succes.',
-                    'mass-update-success'                 => 'Actualizare în masă finalizată cu succes.',
                     'files-upload-success'                => 'Fișiere încărcate cu succes.',
                     'file-upload-success'                 => 'Fișier încărcat cu succes.',
                     'not-found'                           => 'Fișierul nu a fost găsit',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Vizualizează',
             'upload'           => 'Încarcă',
             're_upload'        => 'Reîncarcă',
-            'mass_update'      => 'Actualizare în Masă',
             'mass_delete'      => 'Ștergere în Masă',
             'download'         => 'Descarcă',
             'custom_download'  => 'Descărcare Personalizată',

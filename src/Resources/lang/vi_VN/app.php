@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Đã xảy ra lỗi. Vui lòng thử lại.',
                     'failed-download-directory'                 => 'Không thể tạo tệp zip.',
                     'not-allowed'                               => 'Không cho phép tải lên các tệp script.',
-                    'copy-success'                              => 'Sao chép thư mục thành công.',
                     'name-unique'                               => 'Tên thư mục phải là duy nhất trong cùng một thư mục cha.',
                     'name-reserved'                             => 'Tên thư mục không được là "." hoặc "..".',
                     'name-too-long'                             => 'Tên thư mục không được dài quá :max byte.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'Tài sản ":assets" được liên kết với một sản phẩm hoặc danh mục. Hãy hủy liên kết trước khi xóa.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Đã xóa hàng loạt thành công.',
-                    'mass-update-success'                 => 'Cập nhật hàng loạt thành công.',
                     'files-upload-success'                => 'Đã tải lên tệp thành công.',
                     'file-upload-success'                 => 'Đã tải lên tệp thành công.',
                     'not-found'                           => 'Không tìm thấy tệp',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Xem',
             'upload'           => 'Tải lên',
             're_upload'        => 'Tải lên lại',
-            'mass_update'      => 'Cập nhật hàng loạt',
             'mass_delete'      => 'Xóa hàng loạt',
             'download'         => 'Tải xuống',
             'custom_download'  => 'Tải xuống tùy chỉnh',

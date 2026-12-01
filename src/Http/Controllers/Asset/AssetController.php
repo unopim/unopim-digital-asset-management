@@ -16,7 +16,6 @@ use Intervention\Image\ImageManager;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Webkul\Admin\Http\Controllers\Controller;
 use Webkul\Admin\Http\Requests\MassDestroyRequest;
-use Webkul\Admin\Http\Requests\MassUpdateRequest;
 use Webkul\DAM\DataGrids\Asset\AssetDataGrid;
 use Webkul\DAM\Filesystem\FileStorer;
 use Webkul\DAM\Helpers\AssetHelper;
@@ -1109,23 +1108,6 @@ class AssetController extends Controller
                 'message' => trans('dam::app.admin.dam.index.directory.error-operation'),
             ], 500);
         }
-    }
-
-    public function massUpdate(MassUpdateRequest $massUpdateRequest): JsonResponse
-    {
-        $data = $massUpdateRequest->all();
-
-        $assetIds = $data['indices'];
-
-        foreach ($assetIds as $assetId) {
-            Event::dispatch('dam.asset.update.before', $assetId);
-
-            Event::dispatch('dam.asset.update.after', $assetId);
-        }
-
-        return new JsonResponse([
-            'message' => trans('dam::app.admin.dam.asset.datagrid.mass-update-success'),
-        ]);
     }
 
     public function download(int $id)

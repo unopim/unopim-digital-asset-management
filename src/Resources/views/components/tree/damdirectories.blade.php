@@ -1076,7 +1076,6 @@
                 selectedEvent: null,
                 directoryCreate: false,
                 directoryParentId: null,
-                copyItem: null,
                 requestType: null,
                 parentItem: null,
                 isLoading: false,
@@ -1733,29 +1732,6 @@
                             type: 'error',
                             message: error.response.data.message
                         });
-                    });
-            },
-
-            pasteDirectory() {
-                this.copyItem.parent_id = this.selectedItem.id;
-                this.$axios.post("{{ route('admin.dam.directory.copy') }}", this.copyItem)
-                    .then((response) => {
-                        if (!this.selectedItem.children) {
-                            this.selectedItem.children = [];
-                        }
-
-                        this.selectedItem.children.push(response.data.data);
-
-                        this.$emitter.emit('add-flash', {
-                            type: 'success',
-                            message: response.data.message
-                        });
-                    })
-                    .catch(error => {
-                        console.log(error, 'error');
-                        if (error.response.status == 422) {
-                            setErrors(error.response.data.errors);
-                        }
                     });
             },
 

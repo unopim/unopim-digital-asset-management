@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Terjadi kesalahan. Silakan coba lagi.',
                     'failed-download-directory'                 => 'Gagal membuat file zip.',
                     'not-allowed'                               => 'Unggah file skrip tidak diperbolehkan.',
-                    'copy-success'                              => 'Folder berhasil disalin.',
                     'name-unique'                               => 'Nama direktori harus unik dalam direktori induk yang sama.',
                     'name-reserved'                             => 'Nama direktori tidak boleh "." atau "..".',
                     'name-too-long'                             => 'Nama direktori tidak boleh lebih dari :max byte.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'Aset ":assets" tertaut ke suatu produk atau kategori. Lepaskan tautan sebelum menghapus.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Penghapusan Massal Berhasil.',
-                    'mass-update-success'                 => 'Pembaruan massal berhasil.',
                     'files-upload-success'                => 'File Berhasil Diupload.',
                     'file-upload-success'                 => 'File Berhasil Diupload.',
                     'not-found'                           => 'File Tidak Ditemukan',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Lihat',
             'upload'           => 'Unggah',
             're_upload'        => 'Unggah Ulang',
-            'mass_update'      => 'Perbarui Massal',
             'mass_delete'      => 'Hapus Massal',
             'download'         => 'Unduh',
             'custom_download'  => 'Unduh Kustom',

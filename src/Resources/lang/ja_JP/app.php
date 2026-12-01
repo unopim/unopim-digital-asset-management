@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => '問題が発生しました。もう一度お試しください。',
                     'failed-download-directory'                 => 'ZIPファイルの作成に失敗しました。',
                     'not-allowed'                               => 'スクリプトファイルのアップロードは許可されていません。',
-                    'copy-success'                              => 'フォルダが正常にコピーされました。',
                     'name-unique'                               => 'ディレクトリ名は同じ親ディレクトリ内で一意である必要があります。',
                     'name-reserved'                             => 'ディレクトリ名に「.」または「..」は使用できません。',
                     'name-too-long'                             => 'フォルダー名は :max バイト以下にしてください。',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'アセット「:assets」は製品またはカテゴリーにリンクされています。削除する前にリンクを解除してください。',
                 'datagrid'                                => [
                     'mass-delete-success'                 => '一括削除が正常に完了しました。',
-                    'mass-update-success'                 => '一括更新が正常に完了しました。',
                     'files-upload-success'                => 'ファイルが正常にアップロードされました。',
                     'file-upload-success'                 => 'ファイルが正常にアップロードされました。',
                     'not-found'                           => 'ファイルが見つかりません',
@@ -693,7 +691,6 @@ return [
             'view'             => '表示',
             'upload'           => 'アップロード',
             're_upload'        => '再アップロード',
-            'mass_update'      => '一括更新',
             'mass_delete'      => '一括削除',
             'download'         => 'ダウンロード',
             'custom_download'  => 'カスタムダウンロード',

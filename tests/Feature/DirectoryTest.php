@@ -290,16 +290,6 @@ it('should validate move_item_id and new_parent_id are required', function () {
         ->assertJsonValidationErrors(['move_item_id', 'new_parent_id']);
 });
 
-it('should respond successfully to legacy directory copy endpoint', function () {
-    $response = $this->postJson(route('admin.dam.directory.copy'), [
-        'id'        => 1,
-        'parent_id' => 1,
-    ]);
-
-    $response->assertOk()
-        ->assertJson(['message' => trans('dam::app.admin.dam.index.directory.copy-success'), 'data' => null]);
-});
-
 it('directory.index without with_assets does NOT eager-load assets', function () {
     $directory = Directory::factory()->create();
     $asset = Asset::factory()->create();

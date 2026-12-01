@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => '문제가 발생했습니다. 다시 시도해 주세요.',
                     'failed-download-directory'                 => 'zip 파일을 생성하지 못했습니다.',
                     'not-allowed'                               => '스크립트 파일 업로드는 허용되지 않습니다.',
-                    'copy-success'                              => '폴더가 성공적으로 복사되었습니다.',
                     'name-unique'                               => '디렉토리 이름은 동일한 상위 디렉토리 내에서 고유해야 합니다.',
                     'name-reserved'                             => '디렉터리 이름은 "." 또는 ".."일 수 없습니다.',
                     'name-too-long'                             => '폴더 이름은 :max 바이트를 초과할 수 없습니다.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => '애셋 ":assets"이(가) 제품 또는 카테고리에 연결되어 있습니다. 삭제하기 전에 연결을 해제하세요.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => '대량 삭제가 성공적으로 완료되었습니다.',
-                    'mass-update-success'                 => '대량 업데이트 완료.',
                     'files-upload-success'                => '파일이 성공적으로 업로드되었습니다.',
                     'file-upload-success'                 => '파일이 성공적으로 업로드되었습니다.',
                     'not-found'                           => '파일을 찾을 수 없습니다',
@@ -693,7 +691,6 @@ return [
             'view'             => '보기',
             'upload'           => '업로드',
             're_upload'        => '재업로드',
-            'mass_update'      => '대량 업데이트',
             'mass_delete'      => '대량 삭제',
             'download'         => '다운로드',
             'custom_download'  => '사용자 정의 다운로드',

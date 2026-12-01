@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.',
                     'failed-download-directory'                 => 'Fehler beim Erstellen der ZIP-Datei.',
                     'not-allowed'                               => 'Das Hochladen von Skriptdateien ist nicht erlaubt.',
-                    'copy-success'                              => 'Ordner erfolgreich kopiert.',
                     'name-unique'                               => 'Der Verzeichnisname muss im selben übergeordneten Verzeichnis eindeutig sein.',
                     'name-reserved'                             => 'Der Verzeichnisname darf nicht "." oder ".." sein.',
                     'name-too-long'                             => 'Der Ordnername darf nicht länger als :max Bytes sein.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => 'Das Asset ":assets" ist mit einem Produkt oder einer Kategorie verknüpft. Vor dem Löschen bitte trennen.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Massenlöschung erfolgreich.',
-                    'mass-update-success'                 => 'Massenaktualisierung erfolgreich.',
                     'files-upload-success'                => 'Dateien erfolgreich hochgeladen.',
                     'file-upload-success'                 => 'Datei erfolgreich hochgeladen.',
                     'not-found'                           => 'Datei nicht gefunden',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Ansehen',
             'upload'           => 'Hochladen',
             're_upload'        => 'Erneut hochladen',
-            'mass_update'      => 'Massenaktualisierung',
             'mass_delete'      => 'Massenlöschung',
             'download'         => 'Herunterladen',
             'custom_download'  => 'Benutzerdefinierter Download',

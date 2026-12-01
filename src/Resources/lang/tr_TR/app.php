@@ -157,7 +157,6 @@ return [
                     'something-wrong'                           => 'Bir şeyler ters gitti. Lütfen tekrar deneyin.',
                     'failed-download-directory'                 => 'Zip dosyası oluşturulamadı.',
                     'not-allowed'                               => 'Betik dosyaları yüklemeye izin verilmiyor.',
-                    'copy-success'                              => 'Klasör başarıyla kopyalandı.',
                     'name-unique'                               => 'Dizin adı, aynı üst dizin içinde benzersiz olmalıdır.',
                     'name-reserved'                             => 'Dizin adı "." veya ".." olamaz.',
                     'name-too-long'                             => 'Klasör adı :max bayttan uzun olamaz.',
@@ -495,7 +494,6 @@ return [
                 'delete-failed-due-to-attached-resources' => '":assets" varlığı bir ürüne veya kategoriye bağlı. Silmeden önce bağlantısını kaldırın.',
                 'datagrid'                                => [
                     'mass-delete-success'                 => 'Toplu silme başarıyla tamamlandı.',
-                    'mass-update-success'                 => 'Toplu güncelleme başarılı.',
                     'files-upload-success'                => 'Dosyalar başarıyla yüklendi.',
                     'file-upload-success'                 => 'Dosya başarıyla yüklendi.',
                     'not-found'                           => 'Dosya bulunamadı',
@@ -693,7 +691,6 @@ return [
             'view'             => 'Görüntüle',
             'upload'           => 'Yükle',
             're_upload'        => 'Yeniden yükle',
-            'mass_update'      => 'Toplu güncelleme',
             'mass_delete'      => 'Toplu silme',
             'download'         => 'İndir',
             'custom_download'  => 'Özel indirme',
