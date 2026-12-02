@@ -20,7 +20,7 @@ trait ExportsAssetAttributes
 
         $filters = $this->getFilters();
         $withMedia = (bool) ($filters['with_media'] ?? false);
-        $mediaSourceType = $filters['media_source_type'] ?? 'zip';
+        $mediaAsUrls = $this->exportsMediaAsUrls($filters);
 
         foreach ($this->attributeMeta as $meta) {
             if (($meta['type'] ?? null) !== EventServiceProvider::ASSET_ATTRIBUTE_TYPE) {
@@ -39,7 +39,7 @@ trait ExportsAssetAttributes
                 continue;
             }
 
-            if ($withMedia && $mediaSourceType === 'url') {
+            if ($withMedia && $mediaAsUrls) {
                 $attributeValues[$code] = implode(', ', array_map(
                     fn ($path) => $this->makePublicUrlMedia($path, true),
                     $paths

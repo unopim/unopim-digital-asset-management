@@ -10,6 +10,8 @@ use Webkul\DAM\Support\AssetBundleWriter;
  */
 trait CopiesDamMedia
 {
+    protected const PUBLIC_URL_PROVIDER = 'Webkul\PublicUrl\Providers\PublicUrlServiceProvider';
+
     protected ?AssetBundleWriter $assetBundleWriter = null;
 
     public function copyMedia(string $sourcePath, string $destinationPath, bool $isAssetField = false): void
@@ -30,6 +32,17 @@ trait CopiesDamMedia
         }
 
         return Storage::url($filePath);
+    }
+
+    /**
+     * Whether media is exported as URLs. Only the Public URL module offers that option, so a job
+     * saved with it while the module was installed exports media in the bundle once it is gone,
+     * instead of links that only an admin session can open.
+     */
+    protected function exportsMediaAsUrls(array $filters): bool
+    {
+        return ($filters['media_source_type'] ?? null) === 'url'
+            && app()->getProvider(self::PUBLIC_URL_PROVIDER) !== null;
     }
 
     protected function assetBundleWriter(): AssetBundleWriter

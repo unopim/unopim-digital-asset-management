@@ -40,7 +40,7 @@ class Exporter extends CategoryExporter
 
         $withMedia = (bool) ($filters['with_media'] ?? false);
 
-        $mediaSourceType = $filters['media_source_type'] ?? 'zip';
+        $mediaAsUrls = $this->exportsMediaAsUrls($filters);
 
         foreach ($this->categoryFields as $key => $field) {
             $fieldCode = $field->code;
@@ -73,7 +73,7 @@ class Exporter extends CategoryExporter
                     $exitingFilePaths = ! is_array($exitingFilePaths) ? [$exitingFilePaths] : $exitingFilePaths;
 
                     foreach ($exitingFilePaths as $exitingFilePath) {
-                        if ($mediaSourceType === 'url') {
+                        if ($mediaAsUrls) {
                             $mediaValues[] = $this->makePublicUrlMedia($exitingFilePath, $isAssetField);
 
                             continue;

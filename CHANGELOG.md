@@ -63,6 +63,7 @@
 * Each asset import row is now all-or-nothing: if any step fails, its asset, tags, properties, stored file and newly created folders are rolled back so the row can be imported again. With the `overwrite` strategy the original file is restored.
 * Downloading an asset that is missing, not allowed or has invalid custom download options now shows an error message instead of saving the error response as a file.
 * Category asset fields are now validated on the admin category form as well as the API.
+* A product or category export saved with the Public URL "URL" media source now exports asset paths and bundles the media when the Public URL module is not installed, instead of writing admin-only links and leaving the files out.
 * Saving a product or category whose asset field lists only missing assets now removes the stale links, so those assets can be deleted.
 * An invalid `properties` JSON value in an asset import is now reported as a row error instead of being silently ignored.
 * Downloading an empty folder as a ZIP now shows a message instead of reloading the page.
