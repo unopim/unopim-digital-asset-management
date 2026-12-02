@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => '路徑',
+                    'directory'  => '目錄',
+                    'file-name'  => '檔案名稱',
+                    'tags'       => '標籤',
+                    'properties' => '屬性',
+                    'file-type'  => '檔案類型',
+                    'file-size'  => '檔案大小',
+                    'mime-type'  => 'MIME 類型',
+                    'extension'  => '副檔名',
+                ],
+                'fields' => [
+                    'header-row-info'  => '在第一行寫入欄位名稱',
+                    'use-labels-info'  => '寫入易讀的欄位名稱和檔案類型，而非代碼。使用標籤匯出的檔案無法再次匯入。',
+                    'date-format-info' => '檔案名稱中 [date] 的格式',
+                ],
                 'title'   => '資產',
                 'filters' => [
                     'file-type'   => '檔案類型',

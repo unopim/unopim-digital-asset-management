@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Yol',
+                    'directory'  => 'Dizin',
+                    'file-name'  => 'Dosya Adı',
+                    'tags'       => 'Etiketler',
+                    'properties' => 'Özellikler',
+                    'file-type'  => 'Dosya Türü',
+                    'file-size'  => 'Dosya Boyutu',
+                    'mime-type'  => 'MIME Türü',
+                    'extension'  => 'Uzantı',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Sütun adlarını ilk satıra yaz',
+                    'use-labels-info'  => 'Kodlar yerine okunabilir sütun adları ve dosya türleri yaz. Etiketlerle dışa aktarılan bir dosya yeniden içe aktarılamaz.',
+                    'date-format-info' => 'Dosya adındaki [date] biçimi',
+                ],
                 'title'   => 'Varlıklar',
                 'filters' => [
                     'file-type'   => 'Dosya türü',

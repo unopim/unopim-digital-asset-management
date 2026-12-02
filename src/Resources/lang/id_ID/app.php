@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Jalur',
+                    'directory'  => 'Direktori',
+                    'file-name'  => 'Nama File',
+                    'tags'       => 'Tag',
+                    'properties' => 'Properti',
+                    'file-type'  => 'Jenis File',
+                    'file-size'  => 'Ukuran File',
+                    'mime-type'  => 'Tipe MIME',
+                    'extension'  => 'Ekstensi',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Tulis nama kolom sebagai baris pertama',
+                    'use-labels-info'  => 'Tulis nama kolom dan jenis file yang mudah dibaca, bukan kode. File yang diekspor dengan label tidak dapat diimpor kembali.',
+                    'date-format-info' => 'Format [date] pada nama file',
+                ],
                 'title'   => 'Aset',
                 'filters' => [
                     'file-type'   => 'Tipe file',

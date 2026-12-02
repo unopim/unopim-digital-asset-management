@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Sti',
+                    'directory'  => 'Mappe',
+                    'file-name'  => 'Filnavn',
+                    'tags'       => 'Tags',
+                    'properties' => 'Egenskaber',
+                    'file-type'  => 'Filtype',
+                    'file-size'  => 'Filstørrelse',
+                    'mime-type'  => 'MIME-type',
+                    'extension'  => 'Filtypenavn',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Skriv kolonnenavnene som første linje',
+                    'use-labels-info'  => 'Skriv læsbare kolonnenavne og filtyper i stedet for koder. En fil eksporteret med etiketter kan ikke importeres igen.',
+                    'date-format-info' => 'Format for [date] i filnavnet',
+                ],
                 'title'   => 'Aktiver',
                 'filters' => [
                     'file-type'   => 'Filtype',

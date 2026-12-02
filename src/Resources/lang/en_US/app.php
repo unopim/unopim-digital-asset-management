@@ -1018,6 +1018,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Path',
+                    'directory'  => 'Directory',
+                    'file-name'  => 'File Name',
+                    'tags'       => 'Tags',
+                    'properties' => 'Properties',
+                    'file-type'  => 'File Type',
+                    'file-size'  => 'File Size',
+                    'mime-type'  => 'MIME Type',
+                    'extension'  => 'Extension',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Write the column names as the first line',
+                    'use-labels-info'  => 'Write readable column names and file types instead of codes. A file exported with labels cannot be imported again.',
+                    'date-format-info' => 'Format of [date] in the file name',
+                ],
                 'title'   => 'Assets',
                 'filters' => [
                     'title'       => 'Asset Filters',

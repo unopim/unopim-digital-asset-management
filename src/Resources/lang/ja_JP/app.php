@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'パス',
+                    'directory'  => 'ディレクトリ',
+                    'file-name'  => 'ファイル名',
+                    'tags'       => 'タグ',
+                    'properties' => 'プロパティ',
+                    'file-type'  => 'ファイルタイプ',
+                    'file-size'  => 'ファイルサイズ',
+                    'mime-type'  => 'MIMEタイプ',
+                    'extension'  => '拡張子',
+                ],
+                'fields' => [
+                    'header-row-info'  => '1行目に列名を書き込む',
+                    'use-labels-info'  => 'コードの代わりに読みやすい列名とファイルタイプを書き込みます。ラベル付きでエクスポートしたファイルは再インポートできません。',
+                    'date-format-info' => 'ファイル名の[date]の形式',
+                ],
                 'title'   => 'アセット',
                 'filters' => [
                     'file-type'   => 'ファイルタイプ',

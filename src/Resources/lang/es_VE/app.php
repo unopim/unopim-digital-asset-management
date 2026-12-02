@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Ruta',
+                    'directory'  => 'Directorio',
+                    'file-name'  => 'Nombre del archivo',
+                    'tags'       => 'Etiquetas',
+                    'properties' => 'Propiedades',
+                    'file-type'  => 'Tipo de archivo',
+                    'file-size'  => 'Tamaño del archivo',
+                    'mime-type'  => 'Tipo MIME',
+                    'extension'  => 'Extensión',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Escribir los nombres de las columnas en la primera línea',
+                    'use-labels-info'  => 'Escribir nombres de columnas y tipos de archivo legibles en lugar de códigos. Un archivo exportado con etiquetas no se puede volver a importar.',
+                    'date-format-info' => 'Formato de [date] en el nombre del archivo',
+                ],
                 'title'   => 'Recursos',
                 'filters' => [
                     'file-type'   => 'Tipo de archivo',

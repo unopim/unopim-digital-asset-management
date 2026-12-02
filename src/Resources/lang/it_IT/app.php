@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Percorso',
+                    'directory'  => 'Directory',
+                    'file-name'  => 'Nome file',
+                    'tags'       => 'Tag',
+                    'properties' => 'Proprietà',
+                    'file-type'  => 'Tipo di file',
+                    'file-size'  => 'Dimensione file',
+                    'mime-type'  => 'Tipo MIME',
+                    'extension'  => 'Estensione',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Scrivi i nomi delle colonne nella prima riga',
+                    'use-labels-info'  => 'Scrivi nomi di colonna e tipi di file leggibili invece dei codici. Un file esportato con le etichette non può essere reimportato.',
+                    'date-format-info' => 'Formato di [date] nel nome del file',
+                ],
                 'title'   => 'Risorse',
                 'filters' => [
                     'file-type'   => 'Tipo di file',

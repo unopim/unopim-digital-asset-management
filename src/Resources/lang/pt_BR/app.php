@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Caminho',
+                    'directory'  => 'Diretório',
+                    'file-name'  => 'Nome do arquivo',
+                    'tags'       => 'Tags',
+                    'properties' => 'Propriedades',
+                    'file-type'  => 'Tipo de arquivo',
+                    'file-size'  => 'Tamanho do arquivo',
+                    'mime-type'  => 'Tipo MIME',
+                    'extension'  => 'Extensão',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Escrever os nomes das colunas na primeira linha',
+                    'use-labels-info'  => 'Escrever nomes de colunas e tipos de arquivo legíveis em vez de códigos. Um arquivo exportado com rótulos não pode ser importado novamente.',
+                    'date-format-info' => 'Formato de [date] no nome do arquivo',
+                ],
                 'title'   => 'Recursos',
                 'filters' => [
                     'file-type'   => 'Tipo de arquivo',

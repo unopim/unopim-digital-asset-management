@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'المسار',
+                    'directory'  => 'المجلد',
+                    'file-name'  => 'اسم الملف',
+                    'tags'       => 'الوسوم',
+                    'properties' => 'الخصائص',
+                    'file-type'  => 'نوع الملف',
+                    'file-size'  => 'حجم الملف',
+                    'mime-type'  => 'نوع MIME',
+                    'extension'  => 'الامتداد',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'كتابة أسماء الأعمدة في السطر الأول',
+                    'use-labels-info'  => 'كتابة أسماء أعمدة وأنواع ملفات مقروءة بدلاً من الرموز. لا يمكن استيراد ملف مُصدَّر بالتسميات مرة أخرى.',
+                    'date-format-info' => 'تنسيق [date] في اسم الملف',
+                ],
                 'title'   => 'الأصول',
                 'filters' => [
                     'file-type'   => 'نوع الملف',

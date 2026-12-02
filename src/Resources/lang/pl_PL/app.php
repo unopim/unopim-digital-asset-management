@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Ścieżka',
+                    'directory'  => 'Katalog',
+                    'file-name'  => 'Nazwa pliku',
+                    'tags'       => 'Tagi',
+                    'properties' => 'Właściwości',
+                    'file-type'  => 'Typ pliku',
+                    'file-size'  => 'Rozmiar pliku',
+                    'mime-type'  => 'Typ MIME',
+                    'extension'  => 'Rozszerzenie',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Zapisz nazwy kolumn w pierwszym wierszu',
+                    'use-labels-info'  => 'Zapisuj czytelne nazwy kolumn i typy plików zamiast kodów. Pliku wyeksportowanego z etykietami nie można ponownie zaimportować.',
+                    'date-format-info' => 'Format [date] w nazwie pliku',
+                ],
                 'title'   => 'Zasoby',
                 'filters' => [
                     'file-type'   => 'Typ pliku',

@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => '경로',
+                    'directory'  => '디렉터리',
+                    'file-name'  => '파일 이름',
+                    'tags'       => '태그',
+                    'properties' => '속성',
+                    'file-type'  => '파일 유형',
+                    'file-size'  => '파일 크기',
+                    'mime-type'  => 'MIME 유형',
+                    'extension'  => '확장자',
+                ],
+                'fields' => [
+                    'header-row-info'  => '첫 줄에 열 이름 쓰기',
+                    'use-labels-info'  => '코드 대신 읽기 쉬운 열 이름과 파일 유형을 씁니다. 레이블로 내보낸 파일은 다시 가져올 수 없습니다.',
+                    'date-format-info' => '파일 이름의 [date] 형식',
+                ],
                 'title'   => '자산',
                 'filters' => [
                     'file-type'   => '파일 유형',

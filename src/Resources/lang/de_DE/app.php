@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Pfad',
+                    'directory'  => 'Verzeichnis',
+                    'file-name'  => 'Dateiname',
+                    'tags'       => 'Tags',
+                    'properties' => 'Eigenschaften',
+                    'file-type'  => 'Dateityp',
+                    'file-size'  => 'Dateigröße',
+                    'mime-type'  => 'MIME-Typ',
+                    'extension'  => 'Dateiendung',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Spaltennamen in die erste Zeile schreiben',
+                    'use-labels-info'  => 'Lesbare Spaltennamen und Dateitypen statt Codes schreiben. Eine mit Bezeichnungen exportierte Datei kann nicht erneut importiert werden.',
+                    'date-format-info' => 'Format von [date] im Dateinamen',
+                ],
                 'title'   => 'Medienobjekte',
                 'filters' => [
                     'file-type'   => 'Dateityp',

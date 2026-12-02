@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Polku',
+                    'directory'  => 'Hakemisto',
+                    'file-name'  => 'Tiedostonimi',
+                    'tags'       => 'Tunnisteet',
+                    'properties' => 'Ominaisuudet',
+                    'file-type'  => 'Tiedostotyyppi',
+                    'file-size'  => 'Tiedostokoko',
+                    'mime-type'  => 'MIME-tyyppi',
+                    'extension'  => 'Tiedostopääte',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Kirjoita sarakkeiden nimet ensimmäiselle riville',
+                    'use-labels-info'  => 'Kirjoita luettavat sarakenimet ja tiedostotyypit koodien sijaan. Nimikkeillä vietyä tiedostoa ei voi tuoda uudelleen.',
+                    'date-format-info' => '[date]-merkinnän muoto tiedostonimessä',
+                ],
                 'title'   => 'Resurssit',
                 'filters' => [
                     'file-type'   => 'Tiedostotyyppi',

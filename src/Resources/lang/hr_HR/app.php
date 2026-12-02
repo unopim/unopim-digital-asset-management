@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Putanja',
+                    'directory'  => 'Direktorij',
+                    'file-name'  => 'Naziv datoteke',
+                    'tags'       => 'Oznake',
+                    'properties' => 'Svojstva',
+                    'file-type'  => 'Vrsta datoteke',
+                    'file-size'  => 'Veličina datoteke',
+                    'mime-type'  => 'MIME vrsta',
+                    'extension'  => 'Ekstenzija',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Upiši nazive stupaca u prvi redak',
+                    'use-labels-info'  => 'Upiši čitljive nazive stupaca i vrste datoteka umjesto kodova. Datoteka izvezena s oznakama ne može se ponovno uvesti.',
+                    'date-format-info' => 'Format [date] u nazivu datoteke',
+                ],
                 'title'   => 'Resursi',
                 'filters' => [
                     'file-type'   => 'Vrsta datoteke',

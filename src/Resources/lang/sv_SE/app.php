@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Sökväg',
+                    'directory'  => 'Katalog',
+                    'file-name'  => 'Filnamn',
+                    'tags'       => 'Taggar',
+                    'properties' => 'Egenskaper',
+                    'file-type'  => 'Filtyp',
+                    'file-size'  => 'Filstorlek',
+                    'mime-type'  => 'MIME-typ',
+                    'extension'  => 'Filändelse',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Skriv kolumnnamnen på första raden',
+                    'use-labels-info'  => 'Skriv läsbara kolumnnamn och filtyper i stället för koder. En fil som exporterats med etiketter kan inte importeras igen.',
+                    'date-format-info' => 'Format för [date] i filnamnet',
+                ],
                 'title'   => 'Tillgångar',
                 'filters' => [
                     'file-type'   => 'Filtyp',

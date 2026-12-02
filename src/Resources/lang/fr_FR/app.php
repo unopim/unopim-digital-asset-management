@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Chemin',
+                    'directory'  => 'Répertoire',
+                    'file-name'  => 'Nom du fichier',
+                    'tags'       => 'Étiquettes',
+                    'properties' => 'Propriétés',
+                    'file-type'  => 'Type de fichier',
+                    'file-size'  => 'Taille du fichier',
+                    'mime-type'  => 'Type MIME',
+                    'extension'  => 'Extension',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Écrire les noms des colonnes sur la première ligne',
+                    'use-labels-info'  => 'Écrire des noms de colonnes et des types de fichier lisibles au lieu des codes. Un fichier exporté avec des libellés ne peut pas être réimporté.',
+                    'date-format-info' => 'Format de [date] dans le nom du fichier',
+                ],
                 'title'   => 'Ressources',
                 'filters' => [
                     'file-type'   => 'Type de fichier',

@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Đường dẫn',
+                    'directory'  => 'Thư mục',
+                    'file-name'  => 'Tên tệp',
+                    'tags'       => 'Thẻ',
+                    'properties' => 'Thuộc tính',
+                    'file-type'  => 'Loại tệp',
+                    'file-size'  => 'Kích thước tệp',
+                    'mime-type'  => 'Loại MIME',
+                    'extension'  => 'Phần mở rộng',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Ghi tên cột ở dòng đầu tiên',
+                    'use-labels-info'  => 'Ghi tên cột và loại tệp dễ đọc thay vì mã. Tệp đã xuất kèm nhãn không thể nhập lại.',
+                    'date-format-info' => 'Định dạng [date] trong tên tệp',
+                ],
                 'title'   => 'Tài sản',
                 'filters' => [
                     'file-type'   => 'Loại tệp',

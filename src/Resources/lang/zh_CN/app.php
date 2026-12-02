@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => '路径',
+                    'directory'  => '目录',
+                    'file-name'  => '文件名',
+                    'tags'       => '标签',
+                    'properties' => '属性',
+                    'file-type'  => '文件类型',
+                    'file-size'  => '文件大小',
+                    'mime-type'  => 'MIME 类型',
+                    'extension'  => '扩展名',
+                ],
+                'fields' => [
+                    'header-row-info'  => '在第一行写入列名',
+                    'use-labels-info'  => '写入易读的列名和文件类型，而不是代码。使用标签导出的文件无法再次导入。',
+                    'date-format-info' => '文件名中 [date] 的格式',
+                ],
                 'title'   => '资产',
                 'filters' => [
                     'file-type'   => '文件类型',

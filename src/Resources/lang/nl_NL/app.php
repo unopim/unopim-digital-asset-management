@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Pad',
+                    'directory'  => 'Map',
+                    'file-name'  => 'Bestandsnaam',
+                    'tags'       => 'Tags',
+                    'properties' => 'Eigenschappen',
+                    'file-type'  => 'Bestandstype',
+                    'file-size'  => 'Bestandsgrootte',
+                    'mime-type'  => 'MIME-type',
+                    'extension'  => 'Extensie',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Kolomnamen op de eerste regel schrijven',
+                    'use-labels-info'  => 'Leesbare kolomnamen en bestandstypen schrijven in plaats van codes. Een bestand dat met labels is geëxporteerd, kan niet opnieuw worden geïmporteerd.',
+                    'date-format-info' => 'Notatie van [date] in de bestandsnaam',
+                ],
                 'title'   => 'Bestanden',
                 'filters' => [
                     'file-type'   => 'Bestandstype',

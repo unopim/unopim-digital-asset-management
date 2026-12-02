@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Ruta',
+                    'directory'  => 'Directori',
+                    'file-name'  => 'Nom del fitxer',
+                    'tags'       => 'Etiquetes',
+                    'properties' => 'Propietats',
+                    'file-type'  => 'Tipus de fitxer',
+                    'file-size'  => 'Mida del fitxer',
+                    'mime-type'  => 'Tipus MIME',
+                    'extension'  => 'Extensió',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Escriu els noms de les columnes a la primera línia',
+                    'use-labels-info'  => 'Escriu noms de columnes i tipus de fitxer llegibles en lloc de codis. Un fitxer exportat amb etiquetes no es pot tornar a importar.',
+                    'date-format-info' => 'Format de [date] al nom del fitxer',
+                ],
                 'title'   => 'Recursos',
                 'filters' => [
                     'file-type'   => 'Tipus de fitxer',

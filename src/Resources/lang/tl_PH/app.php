@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Path',
+                    'directory'  => 'Direktoryo',
+                    'file-name'  => 'Pangalan ng File',
+                    'tags'       => 'Mga Tag',
+                    'properties' => 'Mga Katangian',
+                    'file-type'  => 'Uri ng File',
+                    'file-size'  => 'Laki ng File',
+                    'mime-type'  => 'Uri ng MIME',
+                    'extension'  => 'Extension',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Isulat ang mga pangalan ng column sa unang linya',
+                    'use-labels-info'  => 'Isulat ang madaling basahing pangalan ng column at uri ng file sa halip na mga code. Hindi na maaaring i-import muli ang file na na-export na may mga label.',
+                    'date-format-info' => 'Format ng [date] sa pangalan ng file',
+                ],
                 'title'   => 'Mga Asset',
                 'filters' => [
                     'file-type'   => 'Uri ng file',

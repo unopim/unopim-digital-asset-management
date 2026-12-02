@@ -1016,6 +1016,22 @@ return [
 
         'exporters' => [
             'assets' => [
+                'columns' => [
+                    'path'       => 'Cale',
+                    'directory'  => 'Director',
+                    'file-name'  => 'Nume fișier',
+                    'tags'       => 'Etichete',
+                    'properties' => 'Proprietăți',
+                    'file-type'  => 'Tip fișier',
+                    'file-size'  => 'Dimensiune fișier',
+                    'mime-type'  => 'Tip MIME',
+                    'extension'  => 'Extensie',
+                ],
+                'fields' => [
+                    'header-row-info'  => 'Scrie numele coloanelor pe primul rând',
+                    'use-labels-info'  => 'Scrie nume de coloane și tipuri de fișier lizibile în loc de coduri. Un fișier exportat cu etichete nu poate fi importat din nou.',
+                    'date-format-info' => 'Formatul [date] în numele fișierului',
+                ],
                 'title'   => 'Resurse',
                 'filters' => [
                     'file-type'   => 'Tip fișier',
