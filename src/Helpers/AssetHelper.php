@@ -80,25 +80,46 @@ class AssetHelper
         };
     }
 
+    /**
+     * Audio-only extensions. Checked before the MIME type because some audio
+     * containers are reported with a video MIME type (.wma is ASF, video/x-ms-asf).
+     */
+    public const AUDIO_EXTENSIONS = [
+        'mp3', 'wav', 'aac', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'wma',
+        'aif', 'aiff', 'amr', 'mid', 'midi', 'au', 'snd',
+    ];
+
+    public const VIDEO_EXTENSIONS = [
+        'mp4', 'm4v', 'mkv', 'avi', 'mov', 'flv', 'webm', 'wmv', '3gp',
+        'mpeg', 'mpg', 'ogv', 'ts', 'm2ts', 'mts',
+    ];
+
     public static function getFileType($file)
     {
-        $mimeType = $file->getMimeType();
-
-        if (str_contains($mimeType, 'image')) {
-            return 'image';
-        } elseif (str_contains($mimeType, 'video')) {
-            return 'video';
-        } elseif (str_contains($mimeType, 'audio')) {
-            return 'audio';
-        }
+        $mimeType = (string) $file->getMimeType();
 
         $ext = strtolower($file->getClientOriginalExtension());
 
-        if (in_array($ext, ['mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a', 'wma'])) {
+        if (str_starts_with($mimeType, 'image/')) {
+            return 'image';
+        }
+
+        $isMediaMime = str_starts_with($mimeType, 'video/') || str_starts_with($mimeType, 'audio/');
+        $isUnknownBinary = $mimeType === 'application/octet-stream';
+
+        if (($isMediaMime || $isUnknownBinary) && in_array($ext, self::AUDIO_EXTENSIONS, true)) {
             return 'audio';
         }
 
-        if (in_array($ext, ['mp4', 'mkv', 'avi', 'mov', 'flv', 'webm', 'wmv'])) {
+        if (str_starts_with($mimeType, 'video/')) {
+            return 'video';
+        }
+
+        if (str_starts_with($mimeType, 'audio/')) {
+            return 'audio';
+        }
+
+        if ($isUnknownBinary && in_array($ext, self::VIDEO_EXTENSIONS, true)) {
             return 'video';
         }
 

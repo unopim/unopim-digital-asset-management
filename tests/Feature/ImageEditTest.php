@@ -1,9 +1,11 @@
 <?php
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Ai\Image as AiImageFacade;
 use Laravel\Ai\Prompts\ImagePrompt;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\DamConfiguration;
 use Webkul\DAM\Models\Directory;
@@ -734,4 +736,35 @@ it('should refuse a crop scale above the max side on the server too', function (
 
 it('should not add DAM settings to the core system configuration', function () {
     expect(collect(config('core'))->pluck('key')->filter(fn ($key) => str_starts_with($key, 'dam')))->toBeEmpty();
+});
+
+it('records the edited file size so it matches the file on disk', function (string $route, array $payload) {
+    $asset = imageAsset($this->disk);
+    $asset->update(['file_size' => 1]);
+
+    $this->postJson(route("admin.dam.assets.image_edit.$route", $asset->id), $payload)->assertOk();
+
+    expect($asset->fresh()->file_size)->toBe(Storage::disk($this->disk)->size($asset->path))
+        ->and($asset->fresh()->file_size)->toBeGreaterThan(1);
+})->with([
+    'resize'    => ['resize', ['width' => 100]],
+    'adjust'    => ['adjust', ['brightness' => 20]],
+    'transform' => ['transform', ['rotation' => 90]],
+    'filters'   => ['filters', ['greyscale' => true]],
+]);
+
+it('refreshes Storage Used on the dashboard after an image edit', function () {
+    $asset = imageAsset($this->disk);
+    $asset->update(['file_size' => 1]);
+    DashboardStats::invalidate();
+
+    expect(app(DashboardStats::class)->all()['totals']['storage'])->toBeGreaterThanOrEqual(1);
+
+    $this->postJson(route('admin.dam.assets.image_edit.resize', $asset->id), ['width' => 50])->assertOk();
+
+    $onDisk = Storage::disk($this->disk)->size($asset->path);
+
+    expect(DB::table('dam_assets')->where('id', $asset->id)->value('file_size'))->toBe($onDisk)
+        ->and(app(DashboardStats::class)->all()['totals']['storage'])
+        ->toBe((int) DB::table('dam_assets')->sum('file_size'));
 });

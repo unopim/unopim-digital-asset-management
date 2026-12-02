@@ -14,6 +14,7 @@ use Webkul\DAM\ApiDataSource\AssetDataSource;
 use Webkul\DAM\Exceptions\MediaTooLargeException;
 use Webkul\DAM\Filesystem\FileStorer;
 use Webkul\DAM\Helpers\AssetHelper;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Jobs\GeneratePdfThumbnail;
 use Webkul\DAM\Jobs\GenerateVideoThumbnail;
 use Webkul\DAM\Jobs\TagAssetWithAi;
@@ -733,6 +734,8 @@ class AssetController extends Controller
             }
 
             $asset->tags()->sync($request->input('tags'));
+
+            DashboardStats::invalidate();
         }
 
         return response()->json([

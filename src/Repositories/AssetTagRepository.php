@@ -4,6 +4,7 @@ namespace Webkul\DAM\Repositories;
 
 use Illuminate\Database\QueryException;
 use Webkul\Core\Eloquent\Repository;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\Tag;
 
@@ -84,5 +85,7 @@ class AssetTagRepository extends Repository
         }
 
         $asset->tags()->syncWithoutDetaching($tagIds);
+
+        DashboardStats::invalidate();
     }
 }

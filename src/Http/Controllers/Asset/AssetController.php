@@ -19,6 +19,7 @@ use Webkul\Admin\Http\Requests\MassDestroyRequest;
 use Webkul\DAM\DataGrids\Asset\AssetDataGrid;
 use Webkul\DAM\Filesystem\FileStorer;
 use Webkul\DAM\Helpers\AssetHelper;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Jobs\GeneratePdfThumbnail;
 use Webkul\DAM\Jobs\GenerateVideoThumbnail;
 use Webkul\DAM\Jobs\ProcessAssetUpload;
@@ -179,8 +180,6 @@ class AssetController extends Controller
             ], 404);
         }
 
-        // Metadata exposes the file name, size, dates and EXIF data, so it needs the same folder
-        // access as viewing the asset itself.
         if (! $this->canActOnAsset($asset)) {
             return response()->json([
                 'success' => false,
@@ -1084,6 +1083,8 @@ class AssetController extends Controller
 
             if (! empty($deletableIds)) {
                 Asset::whereIn('id', $deletableIds)->delete();
+
+                DashboardStats::invalidate();
 
                 foreach ($deletableIds as $deletedId) {
                     Event::dispatch('dam.asset.delete.after', $deletedId);

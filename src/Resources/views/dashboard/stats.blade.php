@@ -2,20 +2,65 @@
 
 @if (bouncer()->hasPermission('dam'))
     @php
-        $damStats   = $damDashboardStats->all();
-        $damTotals  = $damStats['totals'];
-        $damTypes   = $damStats['types'];
-        $damRecent  = $damStats['recent'];
-        $damMaxType = max(1, collect($damTypes)->max('count'));
+        $damStats  = $damDashboardStats->all();
+        $damTypes  = $damStats['types'];
+        $damHealth = $damStats['health'];
+        $damTotal  = array_sum(array_column($damTypes, 'count'));
 
+        // Same categorical chart tokens core uses for product types, so the
+        // palette (and its dark-mode shift) matches the rest of the dashboard.
         $damTypeMeta = [
-            'image'    => ['label' => trans('dam::app.dashboard.types.image'),    'color' => 'rgb(var(--c-primary-600))'],
-            'video'    => ['label' => trans('dam::app.dashboard.types.video'),    'color' => 'rgb(var(--c-primary-500))'],
-            'audio'    => ['label' => trans('dam::app.dashboard.types.audio'),    'color' => 'rgb(var(--c-primary-400))'],
-            'document' => ['label' => trans('dam::app.dashboard.types.document'), 'color' => 'rgb(var(--c-primary-300))'],
+            'image'    => ['label' => trans('dam::app.dashboard.types.image'),    'color' => 'var(--chart-1)'],
+            'video'    => ['label' => trans('dam::app.dashboard.types.video'),    'color' => 'var(--chart-2)'],
+            'audio'    => ['label' => trans('dam::app.dashboard.types.audio'),    'color' => 'var(--chart-3)'],
+            'document' => ['label' => trans('dam::app.dashboard.types.document'), 'color' => 'var(--chart-4)'],
         ];
 
         $damFallbackColor = 'var(--chart-muted)';
+
+        // Pie slices as conic-gradient stops, one per type that has assets.
+        $damSlices = [];
+        $damOffset = 0.0;
+
+        foreach ($damTypes as $type) {
+            if ($type['count'] === 0) {
+                continue;
+            }
+
+            $color = ($damTypeMeta[$type['type']] ?? ['color' => $damFallbackColor])['color'];
+            $end   = $damOffset + $type['count'] / $damTotal * 100;
+
+            $damSlices[] = sprintf('%s %.2f%% %.2f%%', $color, $damOffset, $end);
+            $damOffset   = $end;
+        }
+
+        $damPie = $damSlices
+            ? 'conic-gradient('.implode(', ', $damSlices).')'
+            : $damFallbackColor;
+
+        $damUsedPercent = $damTotal > 0 ? (int) round($damHealth['linked'] / $damTotal * 100) : 0;
+
+        // Status colour: warning while something needs attention, success once it is clear.
+        $damHealthTiles = [
+            [
+                'label'  => trans('dam::app.dashboard.health.unused'),
+                'count'  => $damHealth['unused'],
+                'status' => $damHealth['unused'] > 0 ? trans('dam::app.dashboard.health.unused-detail') : trans('dam::app.dashboard.health.unused-none'),
+                'color'  => $damHealth['unused'] > 0 ? 'var(--chart-warning)' : 'var(--chart-success)',
+            ],
+            [
+                'label'  => trans('dam::app.dashboard.health.untagged'),
+                'count'  => $damHealth['untagged'],
+                'status' => $damHealth['untagged'] > 0 ? trans('dam::app.dashboard.health.untagged-detail') : trans('dam::app.dashboard.health.untagged-none'),
+                'color'  => $damHealth['untagged'] > 0 ? 'var(--chart-warning)' : 'var(--chart-success)',
+            ],
+            [
+                'label'  => trans('dam::app.dashboard.health.active-shares'),
+                'count'  => $damHealth['active_shares'],
+                'status' => $damHealth['active_shares'] > 0 ? trans('dam::app.dashboard.health.active-shares-detail') : trans('dam::app.dashboard.health.active-shares-none'),
+                'color'  => $damHealth['active_shares'] > 0 ? 'var(--chart-2)' : 'var(--chart-muted)',
+            ],
+        ];
     @endphp
 
     <div class="flex items-center justify-between gap-3 mt-4 mb-4">
@@ -31,52 +76,95 @@
                 @lang('dam::app.dashboard.assets-by-type')
             </p>
 
-            <div class="flex flex-col gap-3">
-                @foreach ($damTypes as $type)
-                    @php $meta = $damTypeMeta[$type['type']] ?? ['label' => ucfirst($type['type']), 'color' => $damFallbackColor]; @endphp
-                    <div>
-                        <div class="flex items-center justify-between text-sm mb-1">
-                            <span class="text-zinc-600 dark:text-slate-300">{{ $meta['label'] }}</span>
-                            <span class="font-semibold text-zinc-800 dark:text-slate-50">
+            <div class="flex items-center gap-6 max-sm:flex-wrap">
+                <div
+                    class="relative shrink-0 rounded-full"
+                    style="width: 160px; height: 160px; background: {{ $damPie }};"
+                    role="img"
+                    aria-label="@lang('dam::app.dashboard.assets-by-type')"
+                >
+                    <div
+                        class="absolute flex flex-col items-center justify-center rounded-full bg-white dark:bg-cherry-900"
+                        style="inset: 28px;"
+                    >
+                        <span class="text-xl font-semibold text-zinc-800 dark:text-slate-50 leading-none">
+                            {{ number_format($damTotal) }}
+                        </span>
+                        <span class="text-xs text-zinc-400 dark:text-slate-500 mt-1">
+                            @lang('dam::app.dashboard.total-assets')
+                        </span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-3 flex-1 min-w-0">
+                    @foreach ($damTypes as $type)
+                        @php $meta = $damTypeMeta[$type['type']] ?? ['label' => ucfirst($type['type']), 'color' => $damFallbackColor]; @endphp
+                        <div class="flex items-center gap-2 text-sm">
+                            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $meta['color'] }}"></span>
+                            <span class="flex-1 truncate text-zinc-600 dark:text-slate-300">{{ $meta['label'] }}</span>
+                            <span class="font-semibold text-zinc-800 dark:text-slate-50 shrink-0">
                                 {{ number_format($type['count']) }}
-                                <span class="font-normal text-zinc-400 dark:text-slate-500">· {{ \Webkul\DAM\Helpers\DashboardStats::humanBytes($type['size']) }}</span>
+                                <span class="font-normal text-zinc-400 dark:text-slate-500">
+                                    · {{ \Webkul\DAM\Helpers\DashboardStats::humanBytes($type['size']) }}
+                                    · {{ $damTotal > 0 ? round($type['count'] / $damTotal * 100) : 0 }}%
+                                </span>
                             </span>
                         </div>
-                        <div class="w-full h-2 rounded-full bg-zinc-100 dark:bg-cherry-800 overflow-hidden">
-                            <div
-                                class="h-full rounded-full"
-                                style="width: {{ $type['count'] > 0 ? max(4, round($type['count'] / $damMaxType * 100)) : 0 }}%; background-color: {{ $meta['color'] }}"
-                            ></div>
-                        </div>
-                    </div>
-                @endforeach
+                    @endforeach
+                </div>
             </div>
         </div>
 
-        {{-- Recent uploads --}}
+        {{-- Asset health --}}
         <div class="flex flex-col flex-1 min-w-[300px] p-4 bg-white dark:bg-cherry-900 rounded-lg box-shadow">
             <p class="text-sm font-semibold text-zinc-800 dark:text-slate-50 mb-4">
-                @lang('dam::app.dashboard.recent-uploads')
+                @lang('dam::app.dashboard.health.title')
             </p>
 
-            @if (empty($damRecent))
+            @if ($damTotal === 0)
                 <p class="text-sm text-zinc-400 dark:text-slate-500 py-6 text-center">
-                    @lang('dam::app.dashboard.no-assets')
+                    @lang('dam::app.dashboard.health.empty')
                 </p>
             @else
-                <div class="flex flex-col divide-y divide-zinc-100 dark:divide-cherry-800">
-                    @foreach ($damRecent as $asset)
-                        @php $meta = $damTypeMeta[$asset->file_type] ?? ['color' => $damFallbackColor]; @endphp
-                        <div class="flex items-center gap-3 py-2.5">
-                            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $meta['color'] }}"></span>
-                            <span class="flex-1 truncate text-sm text-zinc-700 dark:text-slate-200" title="{{ $asset->file_name }}">
-                                {{ $asset->file_name }}
+                {{-- Catalog usage --}}
+                <div>
+                    <div class="flex items-center justify-between gap-3 mb-2">
+                        <span class="text-sm text-zinc-600 dark:text-slate-300">
+                            @lang('dam::app.dashboard.health.catalog-usage')
+                        </span>
+                        <span class="text-2xl font-bold leading-none text-zinc-800 dark:text-slate-50">
+                            {{ $damUsedPercent }}%
+                        </span>
+                    </div>
+
+                    <div class="w-full h-2 rounded-full bg-zinc-100 dark:bg-cherry-800 overflow-hidden">
+                        <div
+                            class="h-full rounded-full"
+                            style="width: {{ $damUsedPercent }}%; background-color: var(--chart-success);"
+                        ></div>
+                    </div>
+
+                    <p class="text-xs text-zinc-500 dark:text-slate-400 mt-2">
+                        @lang('dam::app.dashboard.health.catalog-usage-detail', [
+                            'used'  => number_format($damHealth['linked']),
+                            'total' => number_format($damTotal),
+                        ])
+                    </p>
+                </div>
+
+                {{-- Housekeeping tiles --}}
+                <div class="flex gap-3 flex-wrap mt-4">
+                    @foreach ($damHealthTiles as $tile)
+                        <div class="flex flex-col flex-1 min-w-0 p-3 rounded-md border border-zinc-100 dark:border-cherry-800">
+                            <span class="text-2xl font-bold leading-none text-zinc-800 dark:text-slate-50">
+                                {{ number_format($tile['count']) }}
                             </span>
-                            <span class="text-xs text-zinc-400 dark:text-slate-500 shrink-0">
-                                {{ \Webkul\DAM\Helpers\DashboardStats::humanBytes((int) $asset->file_size) }}
+                            <span class="text-sm text-zinc-600 dark:text-slate-300 mt-2">
+                                {{ $tile['label'] }}
                             </span>
-                            <span class="text-xs text-zinc-400 dark:text-slate-500 shrink-0 w-20 text-right">
-                                {{ \Illuminate\Support\Carbon::parse($asset->created_at)->diffForHumans(null, true) }}
+                            <span class="flex items-start gap-1.5 text-xs text-zinc-500 dark:text-slate-400 mt-1">
+                                <span class="w-1.5 h-1.5 rounded-full shrink-0" style="margin-top: 5px; background-color: {{ $tile['color'] }};"></span>
+                                {{ $tile['status'] }}
                             </span>
                         </div>
                     @endforeach

@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Webkul\Admin\Http\Controllers\Controller;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Http\Controllers\Concerns\QueuesAiTagging;
 use Webkul\DAM\Http\Requests\MassAiTagRequest;
 use Webkul\DAM\Models\Directory;
@@ -285,6 +286,8 @@ class TagController extends Controller
                     )
             );
         }
+
+        DashboardStats::invalidate();
 
         return DB::table('dam_asset_directory')
             ->whereIn('directory_id', $subtreeDirIds)

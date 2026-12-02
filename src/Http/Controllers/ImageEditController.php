@@ -105,8 +105,7 @@ class ImageEditController
             }
         }
 
-        Storage::disk($disk)->put($asset->path, $this->encode($image, $asset->extension));
-        $this->clearCache($asset->path, $disk);
+        $this->storeEditedImage($asset, $disk, $this->encode($image, $asset->extension));
 
         return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.success-updated')]);
     }
@@ -188,8 +187,7 @@ class ImageEditController
             $image->blur((int) $validated['blur']);
         }
 
-        Storage::disk($disk)->put($asset->path, $this->encode($image, $asset->extension));
-        $this->clearCache($asset->path, $disk);
+        $this->storeEditedImage($asset, $disk, $this->encode($image, $asset->extension));
 
         return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.success-adjusted')]);
     }
@@ -224,8 +222,7 @@ class ImageEditController
             $image->invert();
         }
 
-        Storage::disk($disk)->put($asset->path, $this->encode($image, $asset->extension));
-        $this->clearCache($asset->path, $disk);
+        $this->storeEditedImage($asset, $disk, $this->encode($image, $asset->extension));
 
         return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.success-updated')]);
     }
@@ -261,8 +258,7 @@ class ImageEditController
             $image->flip(Direction::VERTICAL);
         }
 
-        Storage::disk($disk)->put($asset->path, $this->encode($image, $asset->extension));
-        $this->clearCache($asset->path, $disk);
+        $this->storeEditedImage($asset, $disk, $this->encode($image, $asset->extension));
 
         return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.success-transformed')]);
     }
@@ -393,8 +389,7 @@ class ImageEditController
             $pngData = ob_get_clean();
             imagedestroy($gd);
 
-            Storage::disk($disk)->put($asset->path, $pngData);
-            $this->clearCache($asset->path, $disk);
+            $this->storeEditedImage($asset, $disk, $pngData);
 
             return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.success-updated')]);
         } catch (\Throwable $e) {
@@ -717,8 +712,7 @@ class ImageEditController
         }
 
         $disk = Directory::getAssetDisk();
-        Storage::disk($disk)->put($asset->path, $this->encode($resultImage, $asset->extension));
-        $this->clearCache($asset->path, $disk);
+        $this->storeEditedImage($asset, $disk, $this->encode($resultImage, $asset->extension));
 
         return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.success-updated')]);
     }
@@ -760,6 +754,19 @@ class ImageEditController
         file_put_contents($temp, $data);
 
         return $temp;
+    }
+
+    /**
+     * Overwrites the asset file with the edited image and records its new size,
+     * so file_size (and the dashboard's Storage Used) matches the file on disk.
+     */
+    private function storeEditedImage(Asset $asset, string $disk, string $contents): void
+    {
+        Storage::disk($disk)->put($asset->path, $contents);
+        $this->clearCache($asset->path, $disk);
+
+        $asset->file_size = strlen($contents);
+        $asset->save();
     }
 
     private function clearCache(string $path, string $disk): void

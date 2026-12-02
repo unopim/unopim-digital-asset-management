@@ -6,6 +6,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Webkul\Core\Eloquent\Repository;
 use Webkul\DAM\Contracts\Asset;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Models\AssetResourceMapping;
 
 class AssetResourceMappingRepository extends Repository
@@ -75,6 +76,8 @@ class AssetResourceMappingRepository extends Repository
             $idsToDelete = Arr::pluck($mappingsToDelete, 'id');
 
             $this->whereIn('id', $idsToDelete)->delete();
+
+            DashboardStats::invalidate();
         }
     }
 
@@ -93,6 +96,8 @@ class AssetResourceMappingRepository extends Repository
         $mappingsToDelete = $this->where('category_id', $categoryId)
             ->where('related_field', $relatedField)
             ->delete();
+
+        DashboardStats::invalidate();
     }
 
     public function deleteProductAssetMappings(int $productId, string $relatedField): void
@@ -100,6 +105,8 @@ class AssetResourceMappingRepository extends Repository
         $mappingsToDelete = $this->where('product_id', $productId)
             ->where('related_field', $relatedField)
             ->delete();
+
+        DashboardStats::invalidate();
     }
 
     /**
@@ -118,6 +125,8 @@ class AssetResourceMappingRepository extends Repository
             }
 
             $this->whereIn('id', $ids)->delete();
+
+            DashboardStats::invalidate();
         } while (true);
     }
 }

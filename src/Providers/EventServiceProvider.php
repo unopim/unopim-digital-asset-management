@@ -5,9 +5,13 @@ namespace Webkul\DAM\Providers;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Helpers\Importers\Asset\Importer as AssetImporter;
 use Webkul\DAM\Models\Asset;
+use Webkul\DAM\Models\AssetResourceMapping;
 use Webkul\DAM\Models\Directory;
+use Webkul\DAM\Models\Share;
+use Webkul\DAM\Models\Tag;
 use Webkul\DAM\Repositories\DirectoryRolePermissionRepository;
 use Webkul\DAM\Services\AssetWebhookDispatcher;
 use Webkul\DAM\Services\DirectoryPermissionService;
@@ -59,6 +63,35 @@ class EventServiceProvider extends ServiceProvider
         return PimIntegration::enabled() ? $this->listen : [];
     }
 
+    /**
+     * Clear the cached DAM dashboard numbers whenever a write changes them, so
+     * the dashboard is current on the next load. Bulk query-builder writes that
+     * skip model events call DashboardStats::invalidate() themselves.
+     */
+    protected function registerDashboardCacheInvalidation(): void
+    {
+        $invalidate = static fn () => DashboardStats::invalidate();
+
+        foreach ([Asset::class, Tag::class, Share::class, Directory::class, AssetResourceMapping::class] as $model) {
+            $model::created($invalidate);
+            $model::deleted($invalidate);
+        }
+
+        Asset::updated(static function (Asset $asset): void {
+            if ($asset->wasChanged(['file_type', 'file_size'])) {
+                DashboardStats::invalidate();
+            }
+        });
+
+        Share::updated(static function (Share $share): void {
+            if ($share->wasChanged(['revoked_at', 'expires_at'])) {
+                DashboardStats::invalidate();
+            }
+        });
+
+        Event::listen('core.model.proxy.sync.tag', $invalidate);
+    }
+
     public function boot(): void
     {
         Asset::created(static function (Asset $asset): void {
@@ -68,6 +101,8 @@ class EventServiceProvider extends ServiceProvider
         Asset::updated(static function (Asset $asset): void {
             app(AssetWebhookDispatcher::class)->updated($asset);
         });
+
+        $this->registerDashboardCacheInvalidation();
 
         Event::listen('data_transfer.imports.batch.import.before', static function ($batch): void {
             if (($batch->jobTrack?->jobInstance?->entity_type ?? null) === AssetImporter::ENTITY_TYPE) {
