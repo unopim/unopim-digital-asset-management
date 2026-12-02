@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'DAM 개요',
-        'asset-analytics'     => '자산 분석',
+        'asset-analytics'     => '자산 통계',
         'total-assets'        => '전체 자산',
         'storage-used'        => '사용된 저장공간',
         'added-recently'      => '추가됨 (30일)',

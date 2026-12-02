@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'DAM-yleiskatsaus',
-        'asset-analytics'     => 'Resurssianalyysi',
+        'asset-analytics'     => 'Resurssitilastot',
         'total-assets'        => 'Resursseja yhteensä',
         'storage-used'        => 'Käytetty tallennustila',
         'added-recently'      => 'Lisätty (30 päivää)',

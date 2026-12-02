@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'DAM の概要',
-        'asset-analytics'     => 'アセット分析',
+        'asset-analytics'     => 'アセット統計',
         'total-assets'        => 'アセット総数',
         'storage-used'        => '使用済みストレージ',
         'added-recently'      => '追加（30日間）',

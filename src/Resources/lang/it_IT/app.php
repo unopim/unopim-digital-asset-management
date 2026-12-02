@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'Panoramica DAM',
-        'asset-analytics'     => 'Analisi degli asset',
+        'asset-analytics'     => 'Statistiche degli asset',
         'total-assets'        => 'Asset totali',
         'storage-used'        => 'Spazio utilizzato',
         'added-recently'      => 'Aggiunti (30 giorni)',

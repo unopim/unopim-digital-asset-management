@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'Ikhtisar DAM',
-        'asset-analytics'     => 'Analitik Aset',
+        'asset-analytics'     => 'Statistik Aset',
         'total-assets'        => 'Total Aset',
         'storage-used'        => 'Penyimpanan Terpakai',
         'added-recently'      => 'Ditambahkan (30 hari)',

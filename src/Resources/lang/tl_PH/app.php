@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'DAM Overview',
-        'asset-analytics'     => 'Analytics ng Asset',
+        'asset-analytics'     => 'Estadistika ng Asset',
         'total-assets'        => 'Kabuuang Asset',
         'storage-used'        => 'Nagamit na Storage',
         'added-recently'      => 'Naidagdag (30 araw)',

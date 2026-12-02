@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'DAM-oversigt',
-        'asset-analytics'     => 'Aktivanalyse',
+        'asset-analytics'     => 'Aktivstatistik',
         'total-assets'        => 'Aktiver i alt',
         'storage-used'        => 'Brugt lagerplads',
         'added-recently'      => 'Tilføjet (30 dage)',

@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'DAM Genel Bakış',
-        'asset-analytics'     => 'Varlık Analizi',
+        'asset-analytics'     => 'Varlık İstatistikleri',
         'total-assets'        => 'Toplam Varlık',
         'storage-used'        => 'Kullanılan Depolama',
         'added-recently'      => 'Eklenen (30 gün)',

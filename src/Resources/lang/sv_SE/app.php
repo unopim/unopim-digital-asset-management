@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'DAM-översikt',
-        'asset-analytics'     => 'Tillgångsanalys',
+        'asset-analytics'     => 'Tillgångsstatistik',
         'total-assets'        => 'Totalt antal tillgångar',
         'storage-used'        => 'Använt lagringsutrymme',
         'added-recently'      => 'Tillagda (30 dagar)',

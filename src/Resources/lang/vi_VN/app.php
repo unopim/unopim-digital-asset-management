@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'Tổng quan DAM',
-        'asset-analytics'     => 'Phân tích tài sản',
+        'asset-analytics'     => 'Thống kê tài sản',
         'total-assets'        => 'Tổng số tài sản',
         'storage-used'        => 'Dung lượng đã dùng',
         'added-recently'      => 'Đã thêm (30 ngày)',

@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'DAM 概览',
-        'asset-analytics'     => '资产分析',
+        'asset-analytics'     => '资产统计',
         'total-assets'        => '资产总数',
         'storage-used'        => '已用存储',
         'added-recently'      => '新增（30 天）',

@@ -7,8 +7,6 @@
         $damHealth = $damStats['health'];
         $damTotal  = array_sum(array_column($damTypes, 'count'));
 
-        // Same categorical chart tokens core uses for product types, so the
-        // palette (and its dark-mode shift) matches the rest of the dashboard.
         $damTypeMeta = [
             'image'    => ['label' => trans('dam::app.dashboard.types.image'),    'color' => 'var(--chart-1)'],
             'video'    => ['label' => trans('dam::app.dashboard.types.video'),    'color' => 'var(--chart-2)'],
@@ -18,7 +16,6 @@
 
         $damFallbackColor = 'var(--chart-muted)';
 
-        // Pie slices as conic-gradient stops, one per type that has assets.
         $damSlices = [];
         $damOffset = 0.0;
 
@@ -40,7 +37,6 @@
 
         $damUsedPercent = $damTotal > 0 ? (int) round($damHealth['linked'] / $damTotal * 100) : 0;
 
-        // Status colour: warning while something needs attention, success once it is clear.
         $damHealthTiles = [
             [
                 'label'  => trans('dam::app.dashboard.health.unused'),

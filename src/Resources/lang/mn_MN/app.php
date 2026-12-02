@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'DAM тойм',
-        'asset-analytics'     => 'Нөөцийн шинжилгээ',
+        'asset-analytics'     => 'Хөрөнгийн статистик',
         'total-assets'        => 'Нийт нөөц',
         'storage-used'        => 'Ашигласан сан',
         'added-recently'      => 'Нэмэгдсэн (30 хоног)',

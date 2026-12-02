@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'Prezentare generală DAM',
-        'asset-analytics'     => 'Analiză active',
+        'asset-analytics'     => 'Statistici resurse',
         'total-assets'        => 'Total active',
         'storage-used'        => 'Spațiu utilizat',
         'added-recently'      => 'Adăugate (30 de zile)',

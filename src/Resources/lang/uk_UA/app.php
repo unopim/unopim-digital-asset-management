@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'Огляд DAM',
-        'asset-analytics'     => 'Аналітика ресурсів',
+        'asset-analytics'     => 'Статистика ресурсів',
         'total-assets'        => 'Усього ресурсів',
         'storage-used'        => 'Використано сховища',
         'added-recently'      => 'Додано (30 днів)',

@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'Pregled DAM-a',
-        'asset-analytics'     => 'Analitika sredstava',
+        'asset-analytics'     => 'Statistika resursa',
         'total-assets'        => 'Ukupno sredstava',
         'storage-used'        => 'Iskorišteni prostor',
         'added-recently'      => 'Dodano (30 dana)',

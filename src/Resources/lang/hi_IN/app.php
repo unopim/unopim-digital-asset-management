@@ -13,7 +13,7 @@ return [
     ],
     'dashboard' => [
         'overview'            => 'DAM अवलोकन',
-        'asset-analytics'     => 'एसेट विश्लेषण',
+        'asset-analytics'     => 'एसेट आँकड़े',
         'total-assets'        => 'कुल एसेट',
         'storage-used'        => 'उपयोग किया गया संग्रहण',
         'added-recently'      => 'जोड़े गए (30 दिन)',
