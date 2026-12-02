@@ -75,7 +75,6 @@ it('limits the name to 255 bytes, not characters', function () {
     $this->postJson(route('admin.dam.directory.store'), ['name' => str_repeat('a', 255), 'parent_id' => 1])
         ->assertOk();
 
-    // 128 three-byte characters = 384 bytes, well under 255 characters.
     $this->postJson(route('admin.dam.directory.store'), ['name' => str_repeat('製', 128), 'parent_id' => 1])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['name' => trans('dam::app.admin.dam.index.directory.name-too-long', ['max' => 255])]);

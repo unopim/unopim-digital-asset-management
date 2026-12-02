@@ -60,7 +60,6 @@ function runAssetExport(array $filters): array
 
     $path = (string) $jobTrack->refresh()->file_path;
 
-    // The export writer goes straight to the private storage folder, which no disk fake covers.
     $localPath = storage_path(FileBuffer::PRIVATE_STORAGE_PATH.$path);
     $lines = preg_split('/\r?\n/', trim((string) file_get_contents($localPath)));
 

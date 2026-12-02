@@ -22,7 +22,7 @@ function damTempFilesSnapshot(): array
 {
     return array_values(array_filter(
         scandir(sys_get_temp_dir()) ?: [],
-        fn (string $name) => str_starts_with($name, 'dam_api_url_') || str_contains($name, 'remote-limit-')
+        fn (string $name) => str_starts_with($name, 'dam_api_url_') || str_starts_with($name, 'dam-url-') || str_contains($name, 'remote-limit-')
     ));
 }
 

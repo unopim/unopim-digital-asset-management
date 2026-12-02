@@ -1,11 +1,5 @@
 @pushOnce('scripts')
 <script type="module">
-    /**
-     * Saves a server download without navigating the page. A top-level navigation
-     * (location.href, or window.open into the same tab) keeps the tab in its loading state
-     * until the server answers, which looks like a reload; a download link streams
-     * the file straight to disk, so a large ZIP is never held in memory.
-     */
     window.damStartDownload = function (url) {
         const link = document.createElement('a');
 
@@ -16,6 +10,23 @@
         document.body.appendChild(link);
         link.click();
         link.remove();
+    };
+
+    window.damDownloadChecked = function (vm, url, fallbackMessage = "@lang('dam::app.admin.dam.asset.datagrid.not-found-to-download')") {
+        const checkUrl = new URL(url, window.location.origin);
+
+        checkUrl.searchParams.set('check', '1');
+
+        vm.$axios.get(checkUrl.toString(), { headers: { Accept: 'application/json' } })
+            .then(() => window.damStartDownload(url))
+            .catch(e => vm.$emitter.emit('add-flash', {
+                type: e?.response?.status === 422 ? 'warning' : 'error',
+                message: e?.response?.data?.message || fallbackMessage,
+            }));
+    };
+
+    window.damDownloadAsset = function (vm, id) {
+        window.damDownloadChecked(vm, `{{ route('admin.dam.assets.download', ':id') }}`.replace(':id', id));
     };
 </script>
 @endPushOnce

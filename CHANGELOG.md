@@ -18,11 +18,19 @@
 
 * Deleting an asset that is still linked to products or categories now returns `409 Conflict` instead of `404 Not Found`, from the admin delete, the mass delete and `DELETE /api/v1/rest/assets/{id}`. API clients that checked for `404` should check for `409`.
 
-* **Webhook retries** — A failed asset webhook delivery (non-2xx or unreachable endpoint) is now retried up to 3 times by the queue worker and then recorded in `failed_jobs`. Each subscribed webhook is delivered as its own job, so a retry never re-sends to endpoints that already succeeded. With the `sync` queue driver a failure is only logged.
+* **Webhook retries** — A failed asset webhook delivery (unreachable endpoint, `5xx` or `429`) is now retried up to 3 times by the queue worker and then recorded in `failed_jobs`. Other `4xx` responses are permanent, so they are logged once and not retried. Each subscribed webhook is delivered as its own job, so a retry never re-sends to endpoints that already succeeded. With the `sync` queue driver a failure is only logged.
 
 * **Image size limits** — Image editor crop & resize and the custom download are capped by two `.env` settings: `DAM_IMAGE_EDIT_MAX_DIMENSION` (largest side in px, default `9000`, at most `30000`) and `DAM_IMAGE_EDIT_MAX_MEGAPIXELS` (total size in megapixels, default `100`, at most `200`). A value that is not a positive whole number falls back to the default. Sizes above a limit, or above what the PHP memory limit allows, are refused with `422` and a message instead of failing with a server error, and the crop & resize and custom download forms check the same limits before sending.
 
 * API upload by URL (`files[]=<url>`) now enforces the same maximum file size as a normal upload and removes its temporary files afterwards.
+
+* **Dashboard asset analytics** — The DAM section of the admin dashboard now shows assets by type, asset health (linked, unused and untagged assets), catalog usage and active shares. The numbers are cached and refreshed as soon as assets, tags, links or shares change.
+
+* **Asset export Output options** — The asset export job now offers the same Output options as the product export: header row, use labels, date format and file name.
+
+* Folder names now follow one standard on create, rename and folder upload: letters of any language, digits, single spaces and `- _ . ( ) &`, starting with a letter or digit, with no reserved Windows names, and unique within the parent folder regardless of case.
+
+* **Removed endpoints** — The admin routes `POST admin/dam/assets/mass-update` (`admin.dam.assets.mass_update`) and `POST admin/dam/directory/copy` (`admin.dam.directory.copy`) were removed. The admin UI never called them; folder copying uses `admin.dam.directory.copy_structure`.
 
 ### Security
 
@@ -45,10 +53,17 @@
 * Saving a product or category in one locale or channel no longer unlinks assets that other locales or channels still use.
 * Custom download now returns `422` instead of a `500` error for an invalid width, height or format (for example `width=abc`, `width=999999` or `format=php`), and sends the converted image directly instead of writing it to a shared temp file.
 * Category asset values sent as a list no longer cause a server error in the API or the category export.
-* Non-numeric or oversized ids on the DAM API, public share and upload-tracker routes now return `404` instead of a server error.
+* Non-numeric or oversized ids on the DAM admin, API, public share and upload-tracker routes now return `404` instead of a server error.
+* An invalid or non-string `path` on the DAM file fetch, thumbnail and preview routes now returns `400` instead of a server error (#139, #140).
+* Asset metadata now respects folder permissions: an asset in a folder the user cannot access returns `403`, and a missing asset returns `404`.
+* `.wma`, MPEG-TS and `.au` uploads are now classified as audio or video instead of document, while Ogg video stays video.
+* Editing an image now records the new file size, so the asset details and dashboard storage total stay correct.
 * A non-string `disposition` query value on public share downloads now falls back to `attachment` instead of causing a server error.
 * Renaming an asset whose full path would exceed 255 characters now returns a validation error, and a failed rename moves the file back.
-* Each asset import row is now all-or-nothing: if any step fails, its asset, tags, properties and stored file are rolled back so the row can be imported again.
+* Each asset import row is now all-or-nothing: if any step fails, its asset, tags, properties, stored file and newly created folders are rolled back so the row can be imported again. With the `overwrite` strategy the original file is restored.
+* Downloading an asset that is missing, not allowed or has invalid custom download options now shows an error message instead of saving the error response as a file.
+* Category asset fields are now validated on the admin category form as well as the API.
+* Saving a product or category whose asset field lists only missing assets now removes the stale links, so those assets can be deleted.
 * An invalid `properties` JSON value in an asset import is now reported as a row error instead of being silently ignored.
 * Downloading an empty folder as a ZIP now shows a message instead of reloading the page.
 * AI tagging of a multi-image upload now appears as a single Job Tracker entry, labelled as a DAM asset job.

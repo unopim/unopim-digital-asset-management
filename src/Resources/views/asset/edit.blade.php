@@ -1,3 +1,7 @@
+@php
+    $imageEditMaxDimension = app(\Webkul\DAM\Services\ImageEditLimits::class)->maxDimension();
+@endphp
+
 <x-dam::layouts.with-history.asset :return-directory-id="$directory?->id" >
     <x-slot:title>
         @lang('dam::app.admin.dam.asset.edit.title')
@@ -789,7 +793,7 @@
                                     <x-admin::form.control-group.control
                                         type="text"
                                         name="width"
-                                        rules="required|integer|min_value:1|max_value:{{ app(\Webkul\DAM\Services\ImageEditLimits::class)->maxDimension() }}"
+                                        rules="required|integer|min_value:1|max_value:{{ $imageEditMaxDimension }}"
                                         :value="old('width')"
                                         v-model="selectedItemWidth"
                                         :label="trans('dam::app.admin.dam.asset.edit.custom-download.width')"
@@ -807,7 +811,7 @@
                                     <x-admin::form.control-group.control
                                         type="text"
                                         name="height"
-                                        rules="required|integer|min_value:1|max_value:{{ app(\Webkul\DAM\Services\ImageEditLimits::class)->maxDimension() }}"
+                                        rules="required|integer|min_value:1|max_value:{{ $imageEditMaxDimension }}"
                                         :value="old('height')"
                                         v-model="selectedItemHeight"
                                         :label="trans('dam::app.admin.dam.asset.edit.custom-download.height')"
@@ -972,7 +976,7 @@
 
                         this.$refs.svgCustomDownloadModal.close();
 
-                        window.damStartDownload(downloadLink);
+                        window.damDownloadChecked(this, downloadLink);
                     },
                     customDownloadModel() {
                         this.$refs.assetCustomDownloadModal.toggle();
@@ -1001,12 +1005,10 @@
 
                         this.$refs.assetCustomDownloadModal.close();
 
-                        window.damStartDownload(downloadLink);
+                        window.damDownloadChecked(this, downloadLink);
                     },
                     downloadItem() {
-                        let downloadLink = `{{ route('admin.dam.assets.download', ':id') }}`.replace(':id', this.selectedItem.id);
-
-                        window.damStartDownload(downloadLink);
+                        window.damDownloadAsset(this, this.selectedItem.id);
                     },
                 },
 

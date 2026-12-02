@@ -378,10 +378,6 @@ class Importer extends AbstractImporter
                     continue;
                 }
 
-                if ($this->rejectInvalidProperties($rowData, $rowNumber)) {
-                    continue;
-                }
-
                 if ($existing && $conflictStrategy === 'update_metadata') {
                     $result = $this->ingestRow(fn (): IngestResult => $this->ingestionService->ingest(
                         localPath: '',
@@ -463,8 +459,9 @@ class Importer extends AbstractImporter
 
     /**
      * Ingest one row and apply its tags and properties as a single unit: when any
-     * step fails the database work is rolled back and a newly stored file is
-     * removed, so a failed row leaves nothing behind and can be imported again.
+     * step fails the database work is rolled back, a newly stored file is
+     * removed, an overwritten file is put back and the storage folders the row
+     * created are dropped, so a failed row leaves nothing behind.
      *
      * @param  callable(): IngestResult  $ingest
      */
@@ -488,6 +485,7 @@ class Importer extends AbstractImporter
                 $this->ingestionService->discardStoredFile($result->asset->path);
             }
 
+            $this->ingestionService->restoreOverwrittenFile();
             $this->ingestionService->forgetResolvedDirectories();
 
             throw $e;

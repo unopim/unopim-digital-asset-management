@@ -4,6 +4,7 @@ namespace Webkul\DAM\Helpers;
 
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Webkul\DAM\Models\Directory;
 
 class AssetHelper
@@ -11,6 +12,33 @@ class AssetHelper
     public const THUMBNAIL_DIRECTORY = 'thumbnails';
 
     public const PREVIEW_DIRECTORY = 'preview';
+
+    /**
+     * Audio-only extensions. They win over an ambiguous MIME type, because some
+     * audio containers are sniffed as video (.wma is ASF, video/x-ms-asf).
+     */
+    public const AUDIO_EXTENSIONS = [
+        'mp3', 'wav', 'aac', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'wma',
+        'aif', 'aiff', 'amr', 'mid', 'midi', 'au', 'snd',
+    ];
+
+    public const VIDEO_EXTENSIONS = [
+        'mp4', 'm4v', 'mkv', 'avi', 'mov', 'flv', 'webm', 'wmv', '3gp',
+        'mpeg', 'mpg', 'ogv', 'ts', 'm2ts', 'mts',
+    ];
+
+    protected const EXTENSION_ONLY_AMBIGUOUS = ['ts'];
+
+    /**
+     * MIME types that do not tell audio from video, so the extension decides.
+     * A definite one such as video/ogg (Theora) keeps the sniffed type.
+     */
+    protected const AMBIGUOUS_MEDIA_MIME_TYPES = [
+        'application/octet-stream',
+        'application/ogg',
+        'video/x-ms-asf',
+        'video/mp4',
+    ];
 
     /**
      * @return array<int, string>
@@ -80,21 +108,7 @@ class AssetHelper
         };
     }
 
-    /**
-     * Audio-only extensions. Checked before the MIME type because some audio
-     * containers are reported with a video MIME type (.wma is ASF, video/x-ms-asf).
-     */
-    public const AUDIO_EXTENSIONS = [
-        'mp3', 'wav', 'aac', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'wma',
-        'aif', 'aiff', 'amr', 'mid', 'midi', 'au', 'snd',
-    ];
-
-    public const VIDEO_EXTENSIONS = [
-        'mp4', 'm4v', 'mkv', 'avi', 'mov', 'flv', 'webm', 'wmv', '3gp',
-        'mpeg', 'mpg', 'ogv', 'ts', 'm2ts', 'mts',
-    ];
-
-    public static function getFileType($file)
+    public static function getFileType(UploadedFile $file): string
     {
         $mimeType = (string) $file->getMimeType();
 
@@ -104,10 +118,9 @@ class AssetHelper
             return 'image';
         }
 
-        $isMediaMime = str_starts_with($mimeType, 'video/') || str_starts_with($mimeType, 'audio/');
-        $isUnknownBinary = $mimeType === 'application/octet-stream';
+        $isAmbiguous = in_array($mimeType, self::AMBIGUOUS_MEDIA_MIME_TYPES, true);
 
-        if (($isMediaMime || $isUnknownBinary) && in_array($ext, self::AUDIO_EXTENSIONS, true)) {
+        if ($isAmbiguous && in_array($ext, self::AUDIO_EXTENSIONS, true)) {
             return 'audio';
         }
 
@@ -119,28 +132,34 @@ class AssetHelper
             return 'audio';
         }
 
-        if ($isUnknownBinary && in_array($ext, self::VIDEO_EXTENSIONS, true)) {
+        if ($isAmbiguous && in_array($ext, self::VIDEO_EXTENSIONS, true)) {
             return 'video';
         }
 
         return 'document';
     }
 
-    public static function getFileTypeUsingExtension(string $extension)
+    /**
+     * The file type for an extension alone. An extension shared by media and source code
+     * (.ts is MPEG-TS or TypeScript) is left unspecified, so callers fall back to the MIME type.
+     */
+    public static function getFileTypeUsingExtension(string $extension): string
     {
         $extension = strtolower($extension);
 
+        if (in_array($extension, self::EXTENSION_ONLY_AMBIGUOUS, true)) {
+            return 'unspecified';
+        }
+
         $imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'bmp', 'webp', 'tiff', 'tif', 'jfif'];
-        $videoExtensions = ['mp4', 'mkv', 'avi', 'mov', 'flv'];
-        $audioExtensions = ['mp3', 'wav', 'aac', 'flac'];
         $documentExtensions = ['pdf', 'doc', 'docx', 'txt', 'rtf', 'odt'];
         $spreadsheetExtensions = ['xls', 'xlsx', 'ods', 'csv'];
 
         if (in_array($extension, $imageExtensions)) {
             return 'image';
-        } elseif (in_array($extension, $videoExtensions)) {
+        } elseif (in_array($extension, self::VIDEO_EXTENSIONS, true)) {
             return 'video';
-        } elseif (in_array($extension, $audioExtensions)) {
+        } elseif (in_array($extension, self::AUDIO_EXTENSIONS, true)) {
             return 'audio';
         } elseif (in_array($extension, $spreadsheetExtensions)) {
             return 'sheet';

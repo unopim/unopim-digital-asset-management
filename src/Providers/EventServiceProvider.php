@@ -72,10 +72,12 @@ class EventServiceProvider extends ServiceProvider
     {
         $invalidate = static fn () => DashboardStats::invalidate();
 
-        foreach ([Asset::class, Tag::class, Share::class, Directory::class, AssetResourceMapping::class] as $model) {
+        foreach ([Asset::class, Share::class, AssetResourceMapping::class] as $model) {
             $model::created($invalidate);
             $model::deleted($invalidate);
         }
+
+        Tag::deleted($invalidate);
 
         Asset::updated(static function (Asset $asset): void {
             if ($asset->wasChanged(['file_type', 'file_size'])) {

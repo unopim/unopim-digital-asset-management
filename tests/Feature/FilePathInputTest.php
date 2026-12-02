@@ -44,6 +44,5 @@ it('still serves a file whose name contains two dots', function (string $route) 
         ? '/'.config('app.admin_url').'/dam/file/fetch/'.$path
         : route($route, ['path' => $path]);
 
-    // Non-image thumbnails redirect, the rest serve: either way not refused.
     expect($this->get($url)->getStatusCode())->toBeIn([200, 302]);
 })->with(['admin.dam.file.fetch', 'admin.dam.file.thumbnail', 'admin.dam.file.preview']);

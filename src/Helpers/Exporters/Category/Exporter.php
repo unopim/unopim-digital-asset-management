@@ -55,10 +55,12 @@ class Exporter extends CategoryExporter
 
                 $isAssetField = false;
 
-                if ($fieldType === EventServiceProvider::ASSET_ATTRIBUTE_TYPE && (is_string($exitingFilePaths) || is_array($exitingFilePaths))) {
+                if ($fieldType === EventServiceProvider::ASSET_ATTRIBUTE_TYPE) {
                     $assetIds = AssetIds::parse($exitingFilePaths);
 
-                    $assetsById = $this->assetRepository->findWhereIn('id', $assetIds)->keyBy(fn ($asset) => (string) $asset->id);
+                    $assetsById = $assetIds === []
+                        ? collect()
+                        : $this->assetRepository->findWhereIn('id', $assetIds)->keyBy(fn ($asset) => (string) $asset->id);
 
                     $exitingFilePaths = collect($assetIds)->map(fn ($id) => $assetsById->get((string) $id)?->path)->filter()->values()->all();
 

@@ -22,7 +22,6 @@ window._damImageViewer = {
         cropWidth:  null,
         cropHeight: null,
 
-        // Read-only limits from the env config, shared by the crop "scale after crop" check.
         imageEditLimits: @json($imageEditLimitsForCrop),
 
         cropBox:        { x: 0, y: 0, w: 0, h: 0 },
@@ -115,11 +114,6 @@ window._damImageViewer = {
         cropPixelH() {
             return this.cropImgH ? Math.round(this.cropBox.h * this.cropNatH / this.cropImgH) : 0;
         },
-        /**
-         * Browser-side check of "scale after crop", with the same rules as the server: whole numbers
-         * from 1 to the max side, and the aspect-preserving result within the side and megapixel
-         * limits (same formula as Intervention Size::scale). The server also checks PHP memory.
-         */
         cropScaleError() {
             const limits = this.imageEditLimits;
             const fields = [

@@ -83,6 +83,30 @@ it('should scale crop coordinates when img_nat_w and img_nat_h are provided', fu
     ])->assertOk();
 });
 
+it('should accept a crop box larger than the resize limit, since a crop only shrinks the image', function () {
+    $asset = imageAsset($this->disk);
+
+    $this->postJson(route('admin.dam.assets.image_edit.resize', $asset->id), [
+        'crop_x'    => 0,
+        'crop_y'    => 0,
+        'crop_w'    => 12000,
+        'crop_h'    => 12000,
+        'img_nat_w' => 12000,
+        'img_nat_h' => 12000,
+    ])->assertOk();
+});
+
+it('should reject a crop box above the crop sanity bound', function () {
+    $asset = imageAsset($this->disk);
+
+    $this->postJson(route('admin.dam.assets.image_edit.resize', $asset->id), [
+        'crop_x' => 0,
+        'crop_y' => 0,
+        'crop_w' => 50001,
+        'crop_h' => 50,
+    ])->assertStatus(422)->assertJsonValidationErrors('crop_w');
+});
+
 it('should return 422 when resize receives no dimensions', function () {
     $asset = imageAsset($this->disk);
 
@@ -616,7 +640,6 @@ it('should use the env configured limits instead of the defaults', function () {
 });
 
 it('should reject a resize under the side limit that exceeds the megapixel limit', function () {
-    // 900 x 900 = 0.81 MP fits; 1100 x 1100 = 1.21 MP is under the 5000 px side limit but over 1 MP.
     setResizeLimits(1000, 1);
     $asset = imageAsset($this->disk);
 
@@ -656,7 +679,6 @@ it('should reject a resize that does not fit in the PHP memory limit', function 
     $original = Storage::disk($this->disk)->get($asset->path);
     $previous = ini_get('memory_limit');
 
-    // Leave roughly 2 MP of room above current usage and the 32 MB headroom.
     ini_set('memory_limit', (string) (memory_get_usage(true) + 32 * 1024 * 1024 + 10 * 1000 * 1000));
 
     try {
@@ -696,7 +718,6 @@ it('should not offer the image editor limits on the DAM configuration page', fun
 });
 
 it('should ignore image editor limits posted to or stored in the DAM configuration', function () {
-    // A value saved by the earlier configuration page must not override the env limit.
     DamConfiguration::updateOrCreate(['key' => 'DAM_IMAGE_EDIT_MAX_DIMENSION'], ['value' => '500']);
 
     $this->post(route('admin.dam.configuration.update'), [

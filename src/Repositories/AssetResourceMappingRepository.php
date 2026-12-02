@@ -93,20 +93,24 @@ class AssetResourceMappingRepository extends Repository
 
     public function deleteCategoryAssetMappings(int $categoryId, string $relatedField): void
     {
-        $mappingsToDelete = $this->where('category_id', $categoryId)
+        $deleted = $this->where('category_id', $categoryId)
             ->where('related_field', $relatedField)
             ->delete();
 
-        DashboardStats::invalidate();
+        if ($deleted > 0) {
+            DashboardStats::invalidate();
+        }
     }
 
     public function deleteProductAssetMappings(int $productId, string $relatedField): void
     {
-        $mappingsToDelete = $this->where('product_id', $productId)
+        $deleted = $this->where('product_id', $productId)
             ->where('related_field', $relatedField)
             ->delete();
 
-        DashboardStats::invalidate();
+        if ($deleted > 0) {
+            DashboardStats::invalidate();
+        }
     }
 
     /**

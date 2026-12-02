@@ -352,7 +352,7 @@
                                 />
                             </div>
                         </div>
-                        <p v-if="cropScaleError" class="text-xs text-red-600 dark:text-red-400">@{{ cropScaleError }}</p>
+                        <p v-if="cropScaleError" class="text-xs text-danger">@{{ cropScaleError }}</p>
                         <p class="text-xs text-gray-400 dark:text-gray-500">{{ trans('dam::app.admin.dam.asset.edit.image-editor.blank-keep-dims') }}</p>
                         <p class="text-xs text-gray-400 dark:text-gray-500">{{ trans('dam::app.admin.dam.asset.edit.image-editor.resize-limit-hint', ['max' => $imageEditLimits->maxDimension(), 'megapixel' => $imageEditLimits->maxMegapixels()]) }}</p>
 

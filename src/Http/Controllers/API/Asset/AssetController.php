@@ -8,10 +8,10 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Psr\Http\Message\ResponseInterface;
 use Webkul\Admin\Http\Controllers\Controller;
 use Webkul\DAM\ApiDataSource\AssetDataSource;
 use Webkul\DAM\Exceptions\MediaTooLargeException;
+use Webkul\DAM\Exceptions\UnreachableMediaException;
 use Webkul\DAM\Filesystem\FileStorer;
 use Webkul\DAM\Helpers\AssetHelper;
 use Webkul\DAM\Helpers\DashboardStats;
@@ -29,6 +29,7 @@ use Webkul\DAM\Services\AiTaggingDispatcher;
 use Webkul\DAM\Services\AssetAutoTaggingService;
 use Webkul\DAM\Services\DirectoryPermissionService;
 use Webkul\DAM\Services\MetadataExtractionService;
+use Webkul\DAM\Services\RemoteMediaDownloader;
 use Webkul\DAM\Traits\AssetAccessControl;
 use Webkul\DAM\Traits\Directory as DirectoryTrait;
 use Webkul\Webhook\Validators\SafeWebhookUrl;
@@ -46,6 +47,7 @@ class AssetController extends Controller
         protected DirectoryRepository $directoryRepository,
         protected MetadataExtractionService $metadataExtractionService,
         protected AssetAutoTaggingService $autoTaggingService,
+        protected RemoteMediaDownloader $remoteMediaDownloader,
     ) {}
 
     public function index(): JsonResponse
@@ -102,15 +104,20 @@ class AssetController extends Controller
                     $fileName .= '.'.$extension;
                 }
 
-                $tempPath = $this->downloadToTempFile($url, $maxBytes);
-
-                if ($tempPath === null) {
+                try {
+                    $tempPath = $this->remoteMediaDownloader->download($url, $maxBytes);
+                } catch (MediaTooLargeException) {
                     $errors[] = $sizeMessage.': '.$url;
+
+                    continue;
+                } catch (UnreachableMediaException) {
+                    $errors[] = "Failed to download: $url";
 
                     continue;
                 }
 
-                if ($tempPath === false) {
+                if (! filesize($tempPath)) {
+                    @unlink($tempPath);
                     $errors[] = "Failed to download: $url";
 
                     continue;
@@ -140,58 +147,6 @@ class AssetController extends Controller
         }
 
         return $files;
-    }
-
-    /**
-     * Download a remote file into a temp file, refusing anything above $maxBytes.
-     * The curl handler is kept (no "stream" option) so the SafeWebhookUrl DNS pin
-     * stays in force. Returns the temp path, null when the file is too large, or
-     * false when the download failed or was empty. No temp file is left on failure.
-     */
-    protected function downloadToTempFile(string $url, int $maxBytes): string|false|null
-    {
-        $tempPath = tempnam(sys_get_temp_dir(), 'dam_api_url_');
-        $tooLarge = false;
-
-        $guard = function (int $size) use ($maxBytes, &$tooLarge): void {
-            if ($size > $maxBytes) {
-                $tooLarge = true;
-
-                throw new MediaTooLargeException('Media file exceeds the maximum allowed size.');
-            }
-        };
-
-        try {
-            $response = Http::sink($tempPath)->withOptions(SafeWebhookUrl::httpOptions($url) + [
-                'on_headers' => fn (ResponseInterface $headers) => $guard((int) $headers->getHeaderLine('Content-Length')),
-                'progress'   => fn (int $expected, int $downloaded) => $guard(max($expected, $downloaded)),
-            ])->get($url);
-        } catch (\Throwable $e) {
-            @unlink($tempPath);
-
-            if ($tooLarge) {
-                return null;
-            }
-
-            throw $e;
-        }
-
-        clearstatcache(true, $tempPath);
-        $size = file_exists($tempPath) ? (int) filesize($tempPath) : 0;
-
-        if ($size > $maxBytes || (int) $response->header('Content-Length') > $maxBytes) {
-            @unlink($tempPath);
-
-            return null;
-        }
-
-        if ($response->failed() || $size === 0) {
-            @unlink($tempPath);
-
-            return false;
-        }
-
-        return $tempPath;
     }
 
     /**

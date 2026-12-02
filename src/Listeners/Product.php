@@ -53,15 +53,11 @@ class Product
 
             $assetIds = $this->collectAssetIdsAcrossScopes((array) $product->values, $fieldCode);
 
-            if (empty($assetIds)) {
+            $assets = $assetIds === [] ? collect() : $this->assetRepository->findWhereIn('id', $assetIds);
+
+            if ($assets->isEmpty()) {
                 $this->assetResourceMappingRepository->deleteProductAssetMappings($product->id, $fieldCode);
 
-                continue;
-            }
-
-            $assets = $this->assetRepository->findWhereIn('id', $assetIds);
-
-            if (! $assets || $assets->isEmpty()) {
                 continue;
             }
 

@@ -84,8 +84,10 @@ class AssetTagRepository extends Repository
             }
         }
 
-        $asset->tags()->syncWithoutDetaching($tagIds);
+        $changes = $asset->tags()->syncWithoutDetaching($tagIds);
 
-        DashboardStats::invalidate();
+        if ($changes['attached'] !== []) {
+            DashboardStats::invalidate();
+        }
     }
 }

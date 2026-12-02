@@ -153,3 +153,38 @@ it('keeps the existing asset unchanged when an update_metadata row fails on a pr
 
     Storage::disk(Directory::getAssetDisk())->assertExists('assets/Root/kept.png');
 });
+
+it('puts the original file back when an overwrite row fails on a property', function () {
+    $disk = Storage::disk(Directory::getAssetDisk());
+    $disk->put('assets/Root/over.png', 'original-bytes');
+    $asset = Asset::factory()->create(['path' => 'assets/Root/over.png', 'file_name' => 'over.png', 'file_size' => 14]);
+
+    AssetProperty::creating(fn () => throw new RuntimeException('property failed'));
+
+    $importer = atomicImport([atomicRow('over.png', 'Root', json_encode([['name' => 'colour', 'value' => 'x']]))], 'overwrite');
+
+    expect($importer->getUpdatedItemsCount())->toBe(0)
+        ->and(Asset::find($asset->id)->file_size)->toBe(14)
+        ->and($disk->get('assets/Root/over.png'))->toBe('original-bytes')
+        ->and($disk->allFiles('.dam-overwrite-backups'))->toBe([]);
+});
+
+it('replaces the file and drops the backup when an overwrite row succeeds', function () {
+    $disk = Storage::disk(Directory::getAssetDisk());
+    $disk->put('assets/Root/over.png', 'original-bytes');
+    Asset::factory()->create(['path' => 'assets/Root/over.png', 'file_name' => 'over.png', 'file_size' => 14]);
+
+    $importer = atomicImport([atomicRow('over.png')], 'overwrite');
+
+    expect($importer->getUpdatedItemsCount())->toBe(1)
+        ->and($disk->get('assets/Root/over.png'))->toBe(atomicPng())
+        ->and($disk->allFiles('.dam-overwrite-backups'))->toBe([]);
+});
+
+it('removes the storage folder a rolled-back row created', function () {
+    AssetProperty::creating(fn () => throw new RuntimeException('property failed'));
+
+    atomicImport([atomicRow('nested.png', 'Root/Brand New', json_encode([['name' => 'colour', 'value' => 'x']]))]);
+
+    Storage::disk(Directory::getAssetDisk())->assertMissing('assets/Root/Brand New');
+});

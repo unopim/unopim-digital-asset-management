@@ -20,6 +20,7 @@ use Intervention\Image\Image;
 use Intervention\Image\ImageManager;
 use Laravel\Ai\Files\Image as AiImage;
 use Laravel\Ai\Image as AiImageFacade;
+use Webkul\DAM\Http\Requests\ImageResizeRequest;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\Directory;
 use Webkul\DAM\Services\ImageEditLimits;
@@ -34,26 +35,12 @@ class ImageEditController
 {
     use AssetAccessControl;
 
-    public function resize(Request $request, int $id): JsonResponse
+    public function resize(ImageResizeRequest $request, int $id, ImageEditLimits $limits): JsonResponse
     {
-        abort_unless(bouncer()->hasPermission('dam.asset.edit'), 403, trans('dam::app.admin.permissions.unauthorized'));
-
         $this->damAuthorizeAsset($id);
         $asset = Asset::findOrFail($id);
 
-        $limits = app(ImageEditLimits::class);
-        $maxDimension = $limits->maxDimension();
-
-        $validated = $request->validate([
-            'width'      => 'nullable|integer|min:1|max:'.$maxDimension,
-            'height'     => 'nullable|integer|min:1|max:'.$maxDimension,
-            'crop_x'     => 'nullable|integer|min:0',
-            'crop_y'     => 'nullable|integer|min:0',
-            'crop_w'     => 'nullable|integer|min:1|max:50000',
-            'crop_h'     => 'nullable|integer|min:1|max:50000',
-            'img_nat_w'  => 'nullable|integer|min:1',
-            'img_nat_h'  => 'nullable|integer|min:1',
-        ]);
+        $validated = $request->validated();
 
         $hasCrop = ! empty($validated['crop_w']) && ! empty($validated['crop_h']);
         $hasResize = ! empty($validated['width']) || ! empty($validated['height']);
@@ -118,30 +105,7 @@ class ImageEditController
      */
     private function assertResizeWithinLimits(Image $image, ?int $width, ?int $height, ImageEditLimits $limits): void
     {
-        $target = $image->size()->scale(width: $width, height: $height);
-        $targetPixels = $target->width() * $target->height();
-        $maxDimension = $limits->maxDimension();
-
-        $message = null;
-
-        if (
-            $target->width() > $maxDimension
-            || $target->height() > $maxDimension
-            || $targetPixels > $limits->maxPixels()
-        ) {
-            $message = trans('dam::app.admin.dam.asset.edit.image-editor.error-resize-too-large', [
-                'width'     => $target->width(),
-                'height'    => $target->height(),
-                'max'       => $maxDimension,
-                'megapixel' => $limits->maxMegapixels(),
-            ]);
-        } elseif (($budget = $limits->memoryPixelBudget()) !== null && $targetPixels > $budget) {
-            $message = trans('dam::app.admin.dam.asset.edit.image-editor.error-resize-memory', [
-                'width'     => $target->width(),
-                'height'    => $target->height(),
-                'megapixel' => round($budget / 1000000, 1),
-            ]);
-        }
+        $message = $limits->scaleError($image->size(), $width, $height);
 
         if ($message === null) {
             return;

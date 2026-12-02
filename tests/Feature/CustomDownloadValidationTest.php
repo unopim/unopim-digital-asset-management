@@ -52,7 +52,6 @@ it('refuses a size whose scaled result exceeds the megapixel limit', function ()
     config(['dam.image_edit.max_megapixels' => 1]);
     $asset = customDownloadImageAsset($this->disk);
 
-    // 2000 px wide keeps the square aspect ratio: 2000 x 2000 = 4 MP, above the 1 MP limit.
     $this->get(customDownloadUrl($asset, 'width=2000'))
         ->assertUnprocessable()
         ->assertJsonStructure(['errors' => ['width']]);
@@ -114,6 +113,16 @@ it('follows the existing image edit size limit from the env config', function ()
     $this->get(customDownloadUrl($asset, 'width=500'))->assertOk();
 
     $this->get(customDownloadUrl($asset, 'width=501'))
+        ->assertUnprocessable()
+        ->assertJsonStructure(['errors' => ['width']]);
+});
+
+it('answers a check request with no content once the size and format pass', function () {
+    $asset = customDownloadImageAsset($this->disk);
+
+    $this->get(customDownloadUrl($asset, 'format=jpg&width=100&check=1'))->assertNoContent();
+
+    $this->get(customDownloadUrl($asset, 'width=999999&check=1'))
         ->assertUnprocessable()
         ->assertJsonStructure(['errors' => ['width']]);
 });

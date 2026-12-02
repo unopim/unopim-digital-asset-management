@@ -44,9 +44,11 @@ class ProductValuesNormalizer extends ProductAttributeValuesNormalizer
             if ($attribute->type === 'asset') {
                 $ids = AssetIds::parse($value);
 
-                $assetsById = $this->assetRepository
-                    ->findWhereIn('id', $ids)
-                    ->keyBy(fn ($asset) => (string) $asset->id);
+                $assetsById = $ids === []
+                    ? collect()
+                    : $this->assetRepository
+                        ->findWhereIn('id', $ids)
+                        ->keyBy(fn ($asset) => (string) $asset->id);
 
                 $paths = collect($ids)
                     ->map(fn ($id) => $assetsById->get((string) $id)?->path)

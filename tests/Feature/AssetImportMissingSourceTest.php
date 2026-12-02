@@ -59,8 +59,6 @@ function runAssetCsvImport(string $csv, string $conflict = 'skip', ?string $zipP
     ]);
 
     if ($zipPath !== null) {
-        // The job factories fake the default disk; on a real install the public disk is the local
-        // disk's "public" folder, which is where the importer reads bundle media from.
         config(['filesystems.disks.public.root' => Storage::disk('local')->path('public')]);
         Storage::forgetDisk('public');
     }

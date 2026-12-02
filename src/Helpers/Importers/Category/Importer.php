@@ -13,7 +13,7 @@ use Webkul\DAM\Helpers\Importers\Concerns\ResolvesAssetPaths;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Repositories\AssetRepository;
 use Webkul\DAM\Repositories\AssetResourceMappingRepository;
-use Webkul\DAM\Support\AssetIds;
+use Webkul\DAM\Traits\CollectsAssetIds;
 use Webkul\DataTransfer\Helpers\Importers\Category\Importer as CategoryImporter;
 use Webkul\DataTransfer\Helpers\Importers\Category\Storage;
 use Webkul\DataTransfer\Helpers\Importers\FieldProcessor;
@@ -22,7 +22,7 @@ use Webkul\DataTransfer\Validators\Import\CategoryRulesExtractor;
 
 class Importer extends CategoryImporter
 {
-    use ResolvesAssetPaths;
+    use CollectsAssetIds, ResolvesAssetPaths;
 
     /**
      * @var Collection<int, CategoryField>|null
@@ -213,30 +213,6 @@ class Importer extends CategoryImporter
         }
 
         $this->assetResourceMappingRepository->createCategoryAssetMappings($assets, $categoryId, $fieldCode);
-    }
-
-    /**
-     * Reads every scope because a queued import has no request locale to narrow it to.
-     *
-     * @return list<string>
-     */
-    protected function collectAssetIdsAcrossScopes(array $additionalData, string $fieldCode): array
-    {
-        $collected = [];
-
-        $harvest = function ($value) use (&$collected): void {
-            foreach (AssetIds::parse($value) as $assetId) {
-                $collected[$assetId] = $assetId;
-            }
-        };
-
-        $harvest($additionalData['common'][$fieldCode] ?? null);
-
-        foreach (($additionalData['locale_specific'] ?? []) as $localeValues) {
-            $harvest($localeValues[$fieldCode] ?? null);
-        }
-
-        return array_values($collected);
     }
 
     protected function normaliseAdditionalData(mixed $additionalData): array

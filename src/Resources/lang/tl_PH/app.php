@@ -977,7 +977,7 @@ return [
 
         'job-tracker' => [
             'types' => [
-                'dam-asset' => 'DAM Asset',
+                'dam-asset' => 'Asset ng DAM',
             ],
         ],
 
@@ -1030,7 +1030,7 @@ return [
         'exporters' => [
             'assets' => [
                 'columns' => [
-                    'path'       => 'Path',
+                    'path'       => 'Landas',
                     'directory'  => 'Direktoryo',
                     'file-name'  => 'Pangalan ng File',
                     'tags'       => 'Mga Tag',
@@ -1038,7 +1038,7 @@ return [
                     'file-type'  => 'Uri ng File',
                     'file-size'  => 'Laki ng File',
                     'mime-type'  => 'Uri ng MIME',
-                    'extension'  => 'Extension',
+                    'extension'  => 'Ekstensyon',
                 ],
                 'fields' => [
                     'header-row-info'  => 'Isulat ang mga pangalan ng column sa unang linya',

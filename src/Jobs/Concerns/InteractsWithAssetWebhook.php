@@ -80,16 +80,17 @@ trait InteractsWithAssetWebhook
                 'id'   => $directory->id,
                 'name' => $directory->name,
             ])->values()->all(),
-            'tags'        => $asset->tags->pluck('name')->values()->all(),
-            'created_at'  => $asset->created_at?->toIso8601String(),
-            'updated_at'  => $asset->updated_at?->toIso8601String(),
+            'tags'       => $asset->tags->pluck('name')->values()->all(),
+            'created_at' => $asset->created_at?->toIso8601String(),
+            'updated_at' => $asset->updated_at?->toIso8601String(),
         ];
     }
 
     /**
-     * Deliver and log one webhook call. Throws on a failed delivery so the
-     * queue retries the job up to $tries and then moves it to failed_jobs. The sync
-     * driver cannot retry, so there a failure is only logged and the asset save proceeds.
+     * Deliver and log one webhook call. A transient failure (no response, HTTP 5xx or 429)
+     * throws so the queue retries the job up to $tries and then moves it to failed_jobs.
+     * Any other non-2xx answer is permanent, so it is only logged. The sync driver cannot
+     * retry, so there a transient failure is reported and the asset save proceeds.
      *
      * @param  array<string, mixed>  $payload
      *
@@ -138,13 +139,33 @@ trait InteractsWithAssetWebhook
             ],
         ]);
 
-        if ($status === 0 && ! $this->job instanceof SyncJob) {
-            throw new WebhookDeliveryFailedException(
-                sprintf('Asset webhook #%d delivery failed for event "%s" (HTTP %s).', $webhook->id, $this->event, $httpCode ?? 'n/a'),
-                0,
-                $exception,
-            );
+        if ($status === 1) {
+            return;
         }
+
+        if ($response !== null && ! $response->serverError() && $response->status() !== 429) {
+            Log::warning('Asset webhook delivery rejected — not retried', [
+                'webhook_id' => $webhook->id,
+                'event'      => $this->event,
+                'http_code'  => $response->status(),
+            ]);
+
+            return;
+        }
+
+        $failure = new WebhookDeliveryFailedException(
+            sprintf('Asset webhook #%d delivery failed for event "%s" (HTTP %s).', $webhook->id, $this->event, $httpCode ?? 'n/a'),
+            0,
+            $exception,
+        );
+
+        if ($this->job instanceof SyncJob) {
+            report($failure);
+
+            return;
+        }
+
+        throw $failure;
     }
 
     /**

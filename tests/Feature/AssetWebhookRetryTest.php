@@ -78,6 +78,33 @@ it('throws for a failed bulk delivery too', function () {
         ->toThrow(WebhookDeliveryFailedException::class);
 });
 
+it('throws so the queue retries when the endpoint rate limits with HTTP 429', function () {
+    Http::fake(['*' => Http::response('slow down', 429)]);
+
+    $asset = Asset::factory()->create();
+
+    makeRetryWebhook();
+
+    expect(fn () => runAssetJob(new SendAssetWebhook($asset->id, 'asset.created')))
+        ->toThrow(WebhookDeliveryFailedException::class);
+});
+
+it('logs but does not retry a permanent HTTP 4xx rejection', function (int $code) {
+    Http::fake(['*' => Http::response('rejected', $code)]);
+
+    $asset = Asset::factory()->create();
+
+    $webhook = makeRetryWebhook();
+
+    runAssetJob(new SendAssetWebhook($asset->id, 'asset.created'));
+
+    $log = WebhookLog::where('webhook_id', $webhook->id)->first();
+
+    expect($log)->not->toBeNull()
+        ->and((int) $log->status)->toBe(0)
+        ->and((int) $log->http_code)->toBe($code);
+})->with([400, 401, 404, 410, 422]);
+
 it('does not throw when delivery succeeds', function () {
     Http::fake(['*' => Http::response('ok', 200)]);
 

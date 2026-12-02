@@ -291,9 +291,7 @@
                 },
 
                 download() {
-                    let downloadLink = `{{ route('admin.dam.assets.download', ':id') }}`.replace(':id', this.asset.id);
-
-                    window.damStartDownload(downloadLink);
+                    window.damDownloadAsset(this, this.asset.id);
                 },
 
                 preview() {

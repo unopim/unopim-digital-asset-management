@@ -12,17 +12,24 @@ class DashboardStats
 {
     protected const CACHE_TTL = 300;
 
-    protected const CACHE_KEY = 'dam.dashboard.stats.v5';
+    protected const CACHE_KEY = 'dam.dashboard.stats';
+
+    protected const GENERATION_KEY = 'dam.dashboard.stats.generation';
 
     protected const TYPES = ['image', 'video', 'audio', 'document'];
 
     /**
-     * Forget the cached numbers once the current transaction commits (or now,
-     * outside one), so a dashboard load mid-transaction cannot re-cache old data.
+     * Move the cache to a new generation once the current transaction commits (or now,
+     * outside one). A rebuild that started before the write stores its numbers under the
+     * old generation, which is never read again, so it cannot overwrite fresh data.
      */
     public static function invalidate(): void
     {
-        DB::afterCommit(static fn () => Cache::forget(self::CACHE_KEY));
+        DB::afterCommit(static function (): void {
+            if (Cache::increment(self::GENERATION_KEY) === false) {
+                Cache::forever(self::GENERATION_KEY, 1);
+            }
+        });
     }
 
     /**
@@ -34,7 +41,9 @@ class DashboardStats
      */
     public function all(): array
     {
-        return Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function (): array {
+        $key = self::CACHE_KEY.'.'.(int) Cache::get(self::GENERATION_KEY, 0);
+
+        return Cache::remember($key, self::CACHE_TTL, function (): array {
             $byType = DB::table('dam_assets')
                 ->select('file_type', DB::raw('COUNT(*) as count'), DB::raw('COALESCE(SUM(file_size), 0) as size'))
                 ->groupBy('file_type')
@@ -42,8 +51,8 @@ class DashboardStats
                 ->keyBy('file_type');
 
             $totals = [
-                'assets'    => (int) DB::table('dam_assets')->count(),
-                'storage'   => (int) DB::table('dam_assets')->sum('file_size'),
+                'assets'    => (int) $byType->sum('count'),
+                'storage'   => (int) $byType->sum('size'),
                 'added_30d' => (int) DB::table('dam_assets')->where('created_at', '>=', now()->subDays(30))->count(),
             ];
 

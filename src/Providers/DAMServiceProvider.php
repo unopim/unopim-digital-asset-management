@@ -18,6 +18,7 @@ use Webkul\AdminApi\ApiDataSource\Catalog\ConfigurableProductDataSource as BaseC
 use Webkul\AdminApi\ApiDataSource\Catalog\SimpleProductDataSource as BaseSimpleProductDataSource;
 use Webkul\Attribute\Models\Attribute;
 use Webkul\Attribute\Models\AttributeTranslation;
+use Webkul\Category\Validator\Catalog\CategoryRequestValidator;
 use Webkul\Category\Validator\Catalog\CategoryValidator;
 use Webkul\DAM\ApiDataSource\Catalog\ConfigurableProductDataSource;
 use Webkul\DAM\ApiDataSource\Catalog\SimpleProductDataSource;
@@ -264,6 +265,8 @@ class DAMServiceProvider extends ServiceProvider
             $this->app->bind(CategoryJobValidator::class, \Webkul\DAM\Validators\JobInstances\Import\CategoryJobValidator::class);
 
             $this->app->bind(CategoryValidator::class, \Webkul\DAM\Validators\Catalog\CategoryValidator::class);
+
+            $this->app->bind(CategoryRequestValidator::class, \Webkul\DAM\Validators\Catalog\CategoryRequestValidator::class);
 
             $this->app->bind(ProductForm::class, \Webkul\DAM\Http\Requests\ProductForm::class);
 

@@ -1699,7 +1699,7 @@
                     return;
                 }
 
-                window.damStartDownload(`{{ route('admin.dam.assets.download', ':id') }}`.replace(':id', this.selectedItem.id));
+                window.damDownloadAsset(this, this.selectedItem.id);
             },
 
             shareDirectory() {

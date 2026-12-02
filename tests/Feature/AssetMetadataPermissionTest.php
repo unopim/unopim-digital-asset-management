@@ -15,7 +15,6 @@ function actingAsFolderRestrictedAdmin($test): array
 {
     $role = Role::factory()->create([
         'permission_type' => 'custom',
-        // Every DAM permission, as in the issue's "Restricted DAM" role: only the folder access differs.
         'permissions'     => array_column(require __DIR__.'/../../src/Config/acl.php', 'key'),
     ]);
 

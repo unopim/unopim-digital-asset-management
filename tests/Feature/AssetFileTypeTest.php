@@ -25,6 +25,7 @@ dataset('media samples', function () {
         'Sun .au audio is audio'                          => ['beep.au', ".snd\0\0\0\x18".$pad, 'audio'],
         'mp4 is video'                                    => ['clip.mp4', pack('N', 24).'ftypmp42'."\0\0\0\0".'mp42isom'.$pad, 'video'],
         'ogg vorbis is audio'                             => ['song.ogg', "OggS\0\x02".str_repeat("\0", 20)."\x01\x1e\x01vorbis".$pad, 'audio'],
+        'ogg theora is video despite the .ogg extension'  => ['clip.ogg', "OggS\0\x02".str_repeat("\0", 20)."\x01\x2a\x80theora".$pad, 'video'],
         'pdf is document'                                 => ['file.pdf', "%PDF-1.4\n".$pad, 'document'],
     ];
 });
@@ -38,3 +39,12 @@ it('keeps text files as documents even with a media extension', function (string
 
     expect(AssetHelper::getFileType($file))->toBe('document');
 })->with(['TypeScript source' => 'index.ts', 'text renamed to mp3' => 'notes.mp3']);
+
+it('classifies media extensions without a file', function (string $extension, string $expected) {
+    expect(AssetHelper::getFileTypeUsingExtension($extension))->toBe($expected);
+})->with([
+    'ogg'                           => ['ogg', 'audio'],
+    'opus'                          => ['opus', 'audio'],
+    'webm'                          => ['webm', 'video'],
+    'ts is MPEG-TS or TypeScript'   => ['ts', 'unspecified'],
+]);

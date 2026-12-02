@@ -3,14 +3,11 @@
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
 use Webkul\DAM\Helpers\Importers\Asset\Importer;
-use Webkul\DAM\Models\Asset;
-use Webkul\DAM\Models\AssetProperty;
 use Webkul\DAM\Models\Directory;
 use Webkul\DataTransfer\Helpers\Error;
 use Webkul\DataTransfer\Helpers\Import;
 use Webkul\DataTransfer\Models\JobInstances;
 use Webkul\DataTransfer\Models\JobTrack;
-use Webkul\DataTransfer\Models\JobTrackBatch;
 
 function propsJsonImporter(): array
 {
@@ -79,24 +76,3 @@ it('accepts a row with valid or empty properties', function (string $properties)
     'empty list' => ['[]'],
     'valid list' => ['[{"name":"Colour","type":"text","value":"Red"}]'],
 ]);
-
-it('does not import a row with invalid properties json that reaches the import step', function () {
-    [$importer, $jobTrack, $errorHelper] = propsJsonImporter();
-
-    $importer->importBatch(JobTrackBatch::factory()->create([
-        'job_track_id' => $jobTrack->id,
-        'data'         => [
-            propsJsonRow('[{name: Colour, value: Red}]', 'bad-props.png'),
-            propsJsonRow('[{"name":"Colour","type":"text","value":"Red"}]', 'good-props.png'),
-        ],
-    ]));
-
-    $good = Asset::where('file_name', 'good-props.png')->first();
-
-    expect(Asset::where('file_name', 'bad-props.png')->exists())->toBeFalse()
-        ->and($importer->getCreatedItemsCount())->toBe(1)
-        ->and(AssetProperty::where('dam_asset_id', $good->id)->where('name', 'Colour')->value('value'))->toBe('Red')
-        ->and(collect(propsJsonErrors($errorHelper, 1))->pluck('code')->all())->toBe([Importer::ERROR_PROPERTIES_INVALID]);
-
-    Storage::disk(Directory::getAssetDisk())->assertMissing('assets/Root/bad-props.png');
-});

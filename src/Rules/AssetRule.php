@@ -26,18 +26,18 @@ class AssetRule implements ValidationRule
     public function validate(string $attribute, mixed $value, \Closure $fail): void
     {
         if (! AssetIds::isWellFormed($value)) {
-            $fail(trans('dam::app.admin.validation.asset.invalid'));
+            $fail(trans('dam::app.admin.validation.asset.invalid-format'));
 
             return;
         }
 
-        $value = array_map(strval(...), AssetIds::parse($value));
+        $ids = AssetIds::parse($value);
 
-        if ($this->productAttribute->is_required && $value === []) {
+        if ($this->productAttribute->is_required && $ids === []) {
             $fail(trans('dam::app.admin.validation.asset.required'));
         }
 
-        $newIds = array_diff($value, $this->storedAssetIds());
+        $newIds = array_values(array_diff($ids, $this->storedAssetIds()));
 
         if ($newIds === []) {
             return;
@@ -49,16 +49,10 @@ class AssetRule implements ValidationRule
     }
 
     /**
-     * @param  string[]  $ids
+     * @param  list<int>  $ids
      */
     protected function allReferenceAccessibleAssets(array $ids): bool
     {
-        if (array_any($ids, fn (string $id): bool => ! ctype_digit($id))) {
-            return false;
-        }
-
-        $ids = array_values(array_unique(array_map(intval(...), $ids)));
-
         if (resolve(AssetRepository::class)->findWhereIn('id', $ids)->count() !== count($ids)) {
             return false;
         }
@@ -83,7 +77,7 @@ class AssetRule implements ValidationRule
     }
 
     /**
-     * @return string[]
+     * @return list<int>
      */
     protected function storedAssetIds(): array
     {
@@ -93,6 +87,6 @@ class AssetRule implements ValidationRule
 
         $values = (array) (resolve(ProductRepository::class)->find($this->productId)?->values ?? []);
 
-        return array_map(strval(...), $this->collectAssetIdsAcrossScopes($values, $this->productAttribute->code));
+        return $this->collectAssetIdsAcrossScopes($values, $this->productAttribute->code);
     }
 }
