@@ -36,16 +36,7 @@ class AssetPickerController extends Controller
             $assetIds = str_contains($assetIds, ',') ? explode(',', $assetIds) : [$assetIds];
         }
 
-        $query = $this->assetRepository->getModel()->newQuery()->whereIn('id', $assetIds);
-
-        if (! $this->permissionService->bypass()) {
-            $grantedDirectoryIds = $this->permissionService->directlyGrantedIds();
-
-            $query->whereHas(
-                'directories',
-                fn ($directories) => $directories->whereIn('dam_directories.id', $grantedDirectoryIds)
-            );
-        }
+        $query = $this->assetRepository->visibleQuery($assetIds);
 
         $position = array_flip(array_values(array_unique(array_map(fn ($id): string => trim((string) $id), $assetIds))));
 

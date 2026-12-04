@@ -9,8 +9,10 @@ parameters:
         # ModuleGate (Core) and PlatformModules (Installer) exist only in the unreleased
         # platform-selector UnoPim; the installer guards their use in a try/catch at runtime.
         - src/Console/Commands/DamInstaller.php
-        # DisplayImageSource (Product) exists from UnoPim 3.2; DAMServiceProvider registers it behind interface_exists.
-        - src/Services/AssetDisplayImageSource.php
+
+    # The display image contracts exist from UnoPim 3.2; DAMServiceProvider registers the asset source behind interface_exists.
+    scanFiles:
+        - stubs/ProductDisplayImage.stub
 
     # Core's ignore patterns target the whole monorepo, so some never match inside DAM alone.
     reportUnmatchedIgnoredErrors: false

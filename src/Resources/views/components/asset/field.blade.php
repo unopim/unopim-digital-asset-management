@@ -36,6 +36,7 @@
                     item-key="id"
                     handle=".icon-drag"
                     :disabled="readonly"
+                    @end="signalChange"
                 >
                     <template #item="{ element, index }">
                         <v-asset-field-item
@@ -161,6 +162,8 @@
                 return {
                     assets: [],
 
+                    initialAssets: [],
+
                     currentAssets: [],
 
                     isLoading: false,
@@ -169,6 +172,12 @@
 
             mounted() {
                 this.fetchAssets(this.assetValues, true);
+
+                this.$emitter.on('unsaved-changes:reset', this.reset);
+            },
+
+            beforeUnmount() {
+                this.$emitter.off('unsaved-changes:reset', this.reset);
             },
 
             methods: {
@@ -180,11 +189,23 @@
                     this.signalChange();
                 },
 
-                signalChange() {
+                reset() {
+                    this.assets = [...this.initialAssets];
+
+                    this.setCurrentAssets();
+
+                    this.emitHeaderImage();
+                },
+
+                emitHeaderImage() {
                     this.$emitter.emit('media-image:change', {
                         name: this.name,
-                        url: this.assets.find((asset) => asset.url)?.url ?? null,
+                        url: this.assets.find((asset) => asset.file_type === 'image' && asset.url)?.url ?? null,
                     });
+                },
+
+                signalChange() {
+                    this.emitHeaderImage();
 
                     this.$nextTick(() => {
                         if (this.$el && this.$el.dispatchEvent) {
@@ -242,6 +263,8 @@
 
                             if (initialize) {
                                 this.assets = response.data;
+
+                                this.initialAssets = [...response.data];
 
                                 this.setCurrentAssets();
                             }

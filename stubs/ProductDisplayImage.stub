@@ -1,0 +1,18 @@
+<?php
+
+namespace Webkul\Product\Contracts;
+
+use Webkul\Attribute\Contracts\Attribute;
+
+interface DisplayImageSource
+{
+    public function url(Attribute $attribute, mixed $value): ?string;
+}
+
+interface PreloadsDisplayImages
+{
+    /**
+     * @param  array<int, mixed>  $values
+     */
+    public function preload(Attribute $attribute, array $values): void;
+}
