@@ -53,6 +53,7 @@ use Webkul\DataTransfer\Validators\JobInstances\Import\CategoryJobValidator;
 use Webkul\DataTransfer\Validators\JobInstances\Import\ProductJobValidator;
 use Webkul\Measurement\Helpers\Exporters\ProductExporter as MeasurementExporter;
 use Webkul\Measurement\Helpers\Importers\Product\Importer as MeasurementImporter;
+use Webkul\Product\Contracts\DisplayImageSource;
 use Webkul\Product\Normalizer\ProductAttributeValuesNormalizer;
 use Webkul\User\Models\Role;
 use Webkul\Webhook\Registry\EventRegistry;
@@ -297,6 +298,13 @@ class DAMServiceProvider extends ServiceProvider
                 __DIR__.'/../Config/category_field_types.php',
                 'category_field_types'
             );
+
+            if (interface_exists(DisplayImageSource::class)) {
+                $this->mergeConfigFrom(
+                    __DIR__.'/../Config/product_display_image.php',
+                    'product_display_image'
+                );
+            }
         }
 
         Route::prefix('api')
