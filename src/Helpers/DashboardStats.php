@@ -7,7 +7,6 @@ namespace Webkul\DAM\Helpers;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Webkul\DAM\Services\DirectoryPermissionService;
 
 class DashboardStats
 {
@@ -15,23 +14,36 @@ class DashboardStats
 
     protected const CACHE_KEY = 'dam.dashboard.stats';
 
+    protected const GENERATION_KEY = 'dam.dashboard.stats.generation';
+
     protected const TYPES = ['image', 'video', 'audio', 'document'];
 
+    /**
+     * Move the cache to a new generation once the current transaction commits (or now,
+     * outside one). A rebuild that started before the write stores its numbers under the
+     * old generation, which is never read again, so it cannot overwrite fresh data.
+     */
     public static function invalidate(): void
     {
-        Cache::forget(self::CACHE_KEY);
+        DB::afterCommit(static function (): void {
+            if (Cache::increment(self::GENERATION_KEY) === false) {
+                Cache::forever(self::GENERATION_KEY, 1);
+            }
+        });
     }
 
     /**
      * @return array{
      *     totals: array<string, int>,
      *     types: array<int, array{type: string, count: int, size: int}>,
-     *     recent: array<int, object>
+     *     health: array{unused: int, linked: int, untagged: int, active_shares: int}
      * }
      */
     public function all(): array
     {
-        $aggregate = Cache::remember(self::CACHE_KEY, self::CACHE_TTL, function (): array {
+        $key = self::CACHE_KEY.'.'.(int) Cache::get(self::GENERATION_KEY, 0);
+
+        return Cache::remember($key, self::CACHE_TTL, function (): array {
             $byType = DB::table('dam_assets')
                 ->select('file_type', DB::raw('COUNT(*) as count'), DB::raw('COALESCE(SUM(file_size), 0) as size'))
                 ->groupBy('file_type')
@@ -39,11 +51,9 @@ class DashboardStats
                 ->keyBy('file_type');
 
             $totals = [
-                'assets'      => (int) DB::table('dam_assets')->count(),
-                'storage'     => (int) DB::table('dam_assets')->sum('file_size'),
-                'directories' => (int) DB::table('dam_directories')->whereNotNull('parent_id')->count(),
-                'tags'        => (int) DB::table('dam_tags')->count(),
-                'shares'      => Schema::hasTable('dam_shares') ? (int) DB::table('dam_shares')->count() : 0,
+                'assets'    => (int) $byType->sum('count'),
+                'storage'   => (int) $byType->sum('size'),
+                'added_30d' => (int) DB::table('dam_assets')->where('created_at', '>=', now()->subDays(30))->count(),
             ];
 
             $types = array_map(fn (string $type): array => [
@@ -52,39 +62,49 @@ class DashboardStats
                 'size'  => (int) ($byType[$type]->size ?? 0),
             ], self::TYPES);
 
-            return compact('totals', 'types');
-        });
+            $health = $this->health($totals['assets']);
 
-        return $aggregate + ['recent' => $this->recentUploads()];
+            return compact('totals', 'types', 'health');
+        });
     }
 
     /**
-     * @return array<int, object>
+     * Library housekeeping counts: assets no product or category uses,
+     * assets without tags, and share links that still open.
+     *
+     * @return array{unused: int, linked: int, untagged: int, active_shares: int}
      */
-    protected function recentUploads(): array
+    protected function health(int $totalAssets): array
     {
-        $query = DB::table('dam_assets')
-            ->select('id', 'file_name', 'file_type', 'file_size', 'extension', 'created_at')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id');
+        $unused = DB::table('dam_assets')
+            ->whereNotExists(function ($sub): void {
+                $sub->select(DB::raw(1))
+                    ->from('dam_asset_resource_mappings')
+                    ->whereColumn('dam_asset_resource_mappings.dam_asset_id', 'dam_assets.id');
+            })
+            ->count();
 
-        $permissions = app(DirectoryPermissionService::class);
+        $untagged = DB::table('dam_assets')
+            ->whereNotExists(function ($sub): void {
+                $sub->select(DB::raw(1))
+                    ->from('dam_asset_tag')
+                    ->whereColumn('dam_asset_tag.asset_id', 'dam_assets.id');
+            })
+            ->count();
 
-        if (! $permissions->bypass()) {
-            $directoryIds = $permissions->directlyGrantedIds();
+        $activeShares = Schema::hasTable('dam_shares')
+            ? DB::table('dam_shares')
+                ->whereNull('revoked_at')
+                ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->count()
+            : 0;
 
-            if (empty($directoryIds)) {
-                return [];
-            }
-
-            $query->whereIn('id', function ($sub) use ($directoryIds): void {
-                $sub->select('asset_id')
-                    ->from('dam_asset_directory')
-                    ->whereIn('directory_id', $directoryIds);
-            });
-        }
-
-        return $query->limit(6)->get()->all();
+        return [
+            'unused'        => $unused,
+            'linked'        => $totalAssets - $unused,
+            'untagged'      => (int) $untagged,
+            'active_shares' => (int) $activeShares,
+        ];
     }
 
     public static function humanBytes(int|float $bytes): string

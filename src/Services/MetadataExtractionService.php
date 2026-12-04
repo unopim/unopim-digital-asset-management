@@ -45,8 +45,6 @@ class MetadataExtractionService
             }
 
             $imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'tif', 'tiff', 'svg', 'heic', 'heif', 'avif'];
-            $videoExts = ['mp4', 'mov', 'mkv', 'webm', 'avi', 'wmv', 'flv', 'm4v', '3gp', 'mpg', 'mpeg'];
-            $audioExts = ['mp3', 'wav', 'flac', 'aac', 'ogg', 'm4a', 'wma', 'opus'];
 
             if (str_starts_with($mime, 'image/') || in_array($ext, $imageExts, true)) {
                 $fullMetadata = $this->extractFullMetadata($path, $disk, $tempPath, $isPartial, $originalFileName);
@@ -59,7 +57,7 @@ class MetadataExtractionService
             }
 
             if (str_starts_with($mime, 'video/') || str_starts_with($mime, 'audio/')
-                || in_array($ext, $videoExts, true) || in_array($ext, $audioExts, true)) {
+                || in_array($ext, AssetHelper::VIDEO_EXTENSIONS, true) || in_array($ext, AssetHelper::AUDIO_EXTENSIONS, true)) {
                 return $this->extractMediaMetadata($tempPath, $originalFileName);
             }
 

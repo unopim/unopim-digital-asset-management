@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Webkul\Admin\Http\Controllers\Controller;
 use Webkul\DAM\DataGrids\Tag\TagDataGrid;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Http\Requests\TagRequest;
 use Webkul\DAM\Models\Tag;
 use Webkul\DAM\Repositories\AssetTagRepository;
@@ -92,6 +93,8 @@ class TagController extends Controller
         ]);
 
         Tag::whereIn('id', $request->input('indices'))->delete();
+
+        DashboardStats::invalidate();
 
         return response()->json([
             'success' => true,

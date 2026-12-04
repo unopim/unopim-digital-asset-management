@@ -4,6 +4,7 @@ namespace Webkul\DAM\Repositories;
 
 use Illuminate\Database\QueryException;
 use Webkul\Core\Eloquent\Repository;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\Tag;
 
@@ -40,6 +41,8 @@ class AssetTagRepository extends Repository
     }
 
     /**
+     * Find-or-create the tag names and attach them, leaving existing tags untouched.
+     *
      * @param  array<int, string>  $tagNames
      */
     public function attachTagsByName(Asset $asset, array $tagNames): void
@@ -81,6 +84,10 @@ class AssetTagRepository extends Repository
             }
         }
 
-        $asset->tags()->syncWithoutDetaching($tagIds);
+        $changes = $asset->tags()->syncWithoutDetaching($tagIds);
+
+        if ($changes['attached'] !== []) {
+            DashboardStats::invalidate();
+        }
     }
 }

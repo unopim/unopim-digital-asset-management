@@ -2,34 +2,50 @@
 
 namespace Webkul\DAM\Http\Requests;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use Webkul\DAM\Models\Directory;
+use Webkul\DAM\Rules\DirectoryName;
 
 class DirectoryRequest extends FormRequest
 {
     public function rules()
     {
-        $directoryId = request()->get('id', null);
-
         return [
             'name' => [
                 'required',
                 'string',
-                'max:255',
-                'regex:/^[^\\/\\\:\*\?\"\<\>\|]+$/',
-                Rule::unique('dam_directories')->where(function ($query) {
-                    return $query->where('parent_id', $this->input('parent_id', 1));
-                })
-                    ->ignore($directoryId),
+                new DirectoryName,
+                $this->uniqueWithinParent(...),
             ],
             'parent_id' => 'sometimes|integer|exists:dam_directories,id',
         ];
     }
 
-    public function messages()
+    /**
+     * Folder names differ only by case on case-insensitive file systems, so "Photos" and "photos" clash.
+     */
+    private function uniqueWithinParent(string $attribute, mixed $value, Closure $fail): void
     {
-        return [
-            'name.unique' => trans('dam::app.admin.dam.index.directory.name-unique'),
-        ];
+        if (! is_string($value)) {
+            return;
+        }
+
+        $directoryId = $this->input('id') ?? $this->route('id');
+        $parentId = $this->input('parent_id');
+
+        if ($directoryId && $parentId === null) {
+            $parentId = Directory::whereKey($directoryId)->value('parent_id');
+        }
+
+        $exists = Directory::query()
+            ->where('parent_id', $parentId ?? 1)
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($value)])
+            ->when($directoryId, fn ($query) => $query->whereKeyNot($directoryId))
+            ->exists();
+
+        if ($exists) {
+            $fail(trans('dam::app.admin.dam.index.directory.name-unique'));
+        }
     }
 }

@@ -7,6 +7,7 @@ use Webkul\DAM\Helpers\Importers\Asset\Importer;
 use Webkul\DAM\Jobs\ProcessAssetUpload;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\Directory;
+use Webkul\DAM\Models\UploadTracker;
 use Webkul\DAM\Services\AssetIngestionService;
 use Webkul\DAM\Services\IngestResult;
 use Webkul\DataTransfer\Helpers\Error;
@@ -126,7 +127,9 @@ it('errors a single row that throws unexpectedly and still processes the rest of
     {
         public function __construct() {}
 
-        public function ingest(string $localPath, string $damPath, ?string $fileName, string $conflictStrategy, bool $autoTag, array $extraDirectoryNames = []): IngestResult
+        public function forgetResolvedDirectories(): void {}
+
+        public function ingest(string $localPath, string $damPath, ?string $fileName, string $conflictStrategy, bool $autoTag, array $extraDirectoryNames = [], ?UploadTracker $tracker = null): IngestResult
         {
             if (str_contains($damPath, 'boom')) {
                 throw new RuntimeException('unexpected failure');

@@ -4,6 +4,7 @@ namespace Webkul\DAM\Helpers;
 
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Webkul\DAM\Models\Directory;
 
 class AssetHelper
@@ -11,6 +12,33 @@ class AssetHelper
     public const THUMBNAIL_DIRECTORY = 'thumbnails';
 
     public const PREVIEW_DIRECTORY = 'preview';
+
+    /**
+     * Audio-only extensions. They win over an ambiguous MIME type, because some
+     * audio containers are sniffed as video (.wma is ASF, video/x-ms-asf).
+     */
+    public const AUDIO_EXTENSIONS = [
+        'mp3', 'wav', 'aac', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'wma',
+        'aif', 'aiff', 'amr', 'mid', 'midi', 'au', 'snd',
+    ];
+
+    public const VIDEO_EXTENSIONS = [
+        'mp4', 'm4v', 'mkv', 'avi', 'mov', 'flv', 'webm', 'wmv', '3gp',
+        'mpeg', 'mpg', 'ogv', 'ts', 'm2ts', 'mts',
+    ];
+
+    protected const EXTENSION_ONLY_AMBIGUOUS = ['ts'];
+
+    /**
+     * MIME types that do not tell audio from video, so the extension decides.
+     * A definite one such as video/ogg (Theora) keeps the sniffed type.
+     */
+    protected const AMBIGUOUS_MEDIA_MIME_TYPES = [
+        'application/octet-stream',
+        'application/ogg',
+        'video/x-ms-asf',
+        'video/mp4',
+    ];
 
     /**
      * @return array<int, string>
@@ -80,46 +108,58 @@ class AssetHelper
         };
     }
 
-    public static function getFileType($file)
+    public static function getFileType(UploadedFile $file): string
     {
-        $mimeType = $file->getMimeType();
-
-        if (str_contains($mimeType, 'image')) {
-            return 'image';
-        } elseif (str_contains($mimeType, 'video')) {
-            return 'video';
-        } elseif (str_contains($mimeType, 'audio')) {
-            return 'audio';
-        }
+        $mimeType = (string) $file->getMimeType();
 
         $ext = strtolower($file->getClientOriginalExtension());
 
-        if (in_array($ext, ['mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a', 'wma'])) {
+        if (str_starts_with($mimeType, 'image/')) {
+            return 'image';
+        }
+
+        $isAmbiguous = in_array($mimeType, self::AMBIGUOUS_MEDIA_MIME_TYPES, true);
+
+        if ($isAmbiguous && in_array($ext, self::AUDIO_EXTENSIONS, true)) {
             return 'audio';
         }
 
-        if (in_array($ext, ['mp4', 'mkv', 'avi', 'mov', 'flv', 'webm', 'wmv'])) {
+        if (str_starts_with($mimeType, 'video/')) {
+            return 'video';
+        }
+
+        if (str_starts_with($mimeType, 'audio/')) {
+            return 'audio';
+        }
+
+        if ($isAmbiguous && in_array($ext, self::VIDEO_EXTENSIONS, true)) {
             return 'video';
         }
 
         return 'document';
     }
 
-    public static function getFileTypeUsingExtension(string $extension)
+    /**
+     * The file type for an extension alone. An extension shared by media and source code
+     * (.ts is MPEG-TS or TypeScript) is left unspecified, so callers fall back to the MIME type.
+     */
+    public static function getFileTypeUsingExtension(string $extension): string
     {
         $extension = strtolower($extension);
 
+        if (in_array($extension, self::EXTENSION_ONLY_AMBIGUOUS, true)) {
+            return 'unspecified';
+        }
+
         $imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'bmp', 'webp', 'tiff', 'tif', 'jfif'];
-        $videoExtensions = ['mp4', 'mkv', 'avi', 'mov', 'flv'];
-        $audioExtensions = ['mp3', 'wav', 'aac', 'flac'];
         $documentExtensions = ['pdf', 'doc', 'docx', 'txt', 'rtf', 'odt'];
         $spreadsheetExtensions = ['xls', 'xlsx', 'ods', 'csv'];
 
         if (in_array($extension, $imageExtensions)) {
             return 'image';
-        } elseif (in_array($extension, $videoExtensions)) {
+        } elseif (in_array($extension, self::VIDEO_EXTENSIONS, true)) {
             return 'video';
-        } elseif (in_array($extension, $audioExtensions)) {
+        } elseif (in_array($extension, self::AUDIO_EXTENSIONS, true)) {
             return 'audio';
         } elseif (in_array($extension, $spreadsheetExtensions)) {
             return 'sheet';
@@ -139,6 +179,9 @@ class AssetHelper
         return $fileName;
     }
 
+    /**
+     * Stamps the file's mtime into the URL so a replaced binary is fetched fresh instead of served from cache.
+     */
     public static function getThumbnailUrl(string $path): string
     {
         return route('admin.dam.file.thumbnail', [
@@ -147,6 +190,9 @@ class AssetHelper
         ]);
     }
 
+    /**
+     * S3 is left unstamped: its media is served from the bucket or through an already signed URL.
+     */
     public static function getRenderVersion(string $path): ?int
     {
         $disk = Directory::getAssetDisk();
@@ -226,6 +272,9 @@ class AssetHelper
         ];
     }
 
+    /**
+     * Includes alternate PHP handler suffixes, which `AddHandler php-script .php5` executes like `.php`.
+     */
     public const FORBIDDEN_EXTENSIONS = [
         'php',
         'php3',
@@ -299,6 +348,9 @@ class AssetHelper
         'cab',
     ];
 
+    /**
+     * Lists `text/x-php` too: libmagic reports it for a plain `<?php` script.
+     */
     public const FORBIDDEN_MIME_TYPES = [
         'application/x-php',
         'text/x-php',
@@ -343,6 +395,9 @@ class AssetHelper
         'application/x-xz',
     ];
 
+    /**
+     * Types libmagic falls back to for short or unrecognised payloads, so they cannot contradict a declared extension.
+     */
     private const INCONCLUSIVE_MIME_TYPES = [
         'text/plain',
         'application/octet-stream',
@@ -350,6 +405,9 @@ class AssetHelper
         'inode/x-empty',
     ];
 
+    /**
+     * Office and PDF are absent: their detected types vary too much across libmagic builds to gate on.
+     */
     private const EXTENSION_MIME_PREFIXES = [
         'jpg'  => ['image/'],
         'jpeg' => ['image/'],
@@ -657,6 +715,9 @@ class AssetHelper
         return implode('', array_map(fn (string $char) => $char."\x00", str_split($ascii)));
     }
 
+    /**
+     * Detects the type from the bytes on disk; the browser-supplied type is attacker-controlled.
+     */
     protected static function detectMimeType(?string $realPath): ?string
     {
         if (! $realPath || ! is_file($realPath) || ! function_exists('finfo_open')) {
@@ -678,6 +739,9 @@ class AssetHelper
         }
     }
 
+    /**
+     * Rejects bytes that disagree with the claimed extension, so `adminer.php` renamed to `.jpg` is caught.
+     */
     protected static function mismatchesDeclaredExtension(?string $extension, ?string $detectedMime): bool
     {
         if (! $extension || ! $detectedMime) {
@@ -703,6 +767,9 @@ class AssetHelper
         return true;
     }
 
+    /**
+     * Scans media for long script markers only; short ones such as `<%` collide by chance in ordinary binaries.
+     */
     protected static function hasExecutableContent(?string $realPath, ?string $extension): bool
     {
         if (! $realPath || ! is_file($realPath) || ! $extension) {
@@ -740,6 +807,9 @@ class AssetHelper
         return (bool) preg_match('/<script[\s>]/i', $head);
     }
 
+    /**
+     * Checks every extension segment, because Apache's mod_mime executes `shell.php.jpg` as PHP.
+     */
     protected static function hasForbiddenExtensionSegment(?string $fileName, array $forbiddenExtensions): bool
     {
         if (! $fileName) {

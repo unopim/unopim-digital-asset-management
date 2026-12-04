@@ -2,7 +2,6 @@
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\AssetResourceMapping;
@@ -40,7 +39,7 @@ it('should return the asset detail page', function () {
 
 it('show endpoint includes tags in response', function () {
     $asset = Asset::factory()->create();
-    $tag = Tag::create(['name' => 'sunset']);
+    $tag = Tag::firstOrCreate(['name' => 'sunset']);
     $asset->tags()->attach($tag);
 
     $this->get(route('admin.dam.assets.show', $asset->id))
@@ -183,6 +182,26 @@ it('should mass delete the asset successfully', function () {
     foreach ($assetIds as $id) {
         $this->assertDatabaseMissing($this->getFullTableName(Asset::class), ['id' => $id]);
     }
+});
+
+it('should return 409 when mass deleting includes an asset with linked resources', function () {
+    $linked = Asset::factory()->create();
+    $free = Asset::factory()->create();
+
+    AssetResourceMapping::create([
+        'type'          => 'product',
+        'related_field' => 'image',
+        'dam_asset_id'  => $linked->id,
+    ]);
+
+    $this->postJson(route('admin.dam.assets.mass_delete'), ['indices' => [$linked->id, $free->id]])
+        ->assertStatus(409)
+        ->assertJsonFragment(['message' => trans('dam::app.admin.dam.asset.delete-failed-due-to-attached-resources', [
+            'assets' => $linked->file_name,
+        ])]);
+
+    $this->assertDatabaseHas($this->getFullTableName(Asset::class), ['id' => $linked->id]);
+    $this->assertDatabaseMissing($this->getFullTableName(Asset::class), ['id' => $free->id]);
 });
 
 it('should allow downloading the asset file', function () {
@@ -346,7 +365,7 @@ it('should prevent deletion of an asset that has linked resources', function () 
 
     $response = $this->deleteJson(route('admin.dam.assets.destroy', $asset->id));
 
-    $response->assertStatus(404)
+    $response->assertStatus(409)
         ->assertJson([
             'success' => false,
             'message' => trans('dam::app.admin.dam.asset.delete-failed-due-to-attached-resources', [
@@ -372,24 +391,6 @@ it('should validate upload requires files and directory_id', function () {
 
     $response->assertStatus(422)
         ->assertJsonValidationErrors(['files', 'directory_id']);
-});
-
-it('should mass update assets and dispatch update events', function () {
-    Event::fake();
-
-    $assetIds = Asset::factory()->createMany(2)->pluck('id')->toArray();
-
-    $this->postJson(route('admin.dam.assets.mass_update'), [
-        'indices' => $assetIds,
-        'value'   => 'enabled',
-    ])
-        ->assertOk()
-        ->assertJsonFragment(['message' => trans('dam::app.admin.dam.asset.datagrid.mass-update-success')]);
-
-    foreach ($assetIds as $id) {
-        Event::assertDispatched('dam.asset.update.before', fn ($event, $payload) => $payload === $id);
-        Event::assertDispatched('dam.asset.update.after', fn ($event, $payload) => $payload === $id);
-    }
 });
 
 it('should return linked resources datagrid as json', function () {

@@ -4,9 +4,12 @@ namespace Webkul\DAM\Helpers\Importers\Asset;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Ramsey\Uuid\Uuid;
 use Webkul\DAM\Exceptions\BlockedMediaHostException;
 use Webkul\DAM\Exceptions\DirectoryAccessDeniedException;
 use Webkul\DAM\Exceptions\ForbiddenMediaException;
@@ -18,13 +21,18 @@ use Webkul\DAM\Helpers\AssetHelper;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\AssetProperty;
 use Webkul\DAM\Models\Directory;
+use Webkul\DAM\Models\UploadBatch;
+use Webkul\DAM\Models\UploadTracker;
 use Webkul\DAM\Repositories\AssetPropertyRepository;
 use Webkul\DAM\Repositories\AssetRepository;
 use Webkul\DAM\Repositories\AssetTagRepository;
+use Webkul\DAM\Services\AssetAutoTaggingService;
 use Webkul\DAM\Services\AssetIngestionService;
 use Webkul\DAM\Services\AssetPathResolver;
 use Webkul\DAM\Services\DirectoryPermissionService;
+use Webkul\DAM\Services\IngestResult;
 use Webkul\DAM\Services\RemoteMediaDownloader;
+use Webkul\DAM\Traits\SettlesUploadBatch;
 use Webkul\DataTransfer\Contracts\JobTrackBatch as JobTrackBatchContract;
 use Webkul\DataTransfer\Helpers\Import;
 use Webkul\DataTransfer\Helpers\Importers\AbstractImporter;
@@ -32,6 +40,8 @@ use Webkul\DataTransfer\Repositories\JobTrackBatchRepository;
 
 class Importer extends AbstractImporter
 {
+    use SettlesUploadBatch;
+
     public const ENTITY_TYPE = 'assets';
 
     public const ERROR_PATH_NOT_FOUND = 'asset_path_not_found';
@@ -60,7 +70,11 @@ class Importer extends AbstractImporter
 
     public const ERROR_IMPORT_FAILED = 'import_failed';
 
+    public const ERROR_PROPERTIES_INVALID = 'properties_invalid';
+
     protected ?string $defaultPropertyLocale = null;
+
+    protected ?UploadTracker $taggingTracker = null;
 
     protected array $validColumnNames = [
         'path',
@@ -92,6 +106,7 @@ class Importer extends AbstractImporter
         self::ERROR_FILE_TOO_LARGE          => 'dam::app.data-transfer.importers.assets.validation.errors.file-too-large',
         self::ERROR_FORBIDDEN_FILE          => 'dam::app.data-transfer.importers.assets.validation.errors.forbidden-file',
         self::ERROR_IMPORT_FAILED           => 'dam::app.data-transfer.importers.assets.validation.errors.import-failed',
+        self::ERROR_PROPERTIES_INVALID      => 'dam::app.data-transfer.importers.assets.validation.errors.properties-invalid',
     ];
 
     public function __construct(
@@ -140,7 +155,81 @@ class Importer extends AbstractImporter
             return false;
         }
 
+        if ($this->import->action !== Import::ACTION_DELETE && $this->rejectInvalidProperties($rowData, $rowNumber)) {
+            return false;
+        }
+
+        if ($this->import->action !== Import::ACTION_DELETE && $this->rejectUnusableServerFile($rowData, $rowNumber)) {
+            return false;
+        }
+
         return ! $this->errorHelper->isRowInvalid($rowNumber);
+    }
+
+    /**
+     * Checks a row's images-directory file while validating, because errors raised later in the
+     * queued batch never reach the job's error count or error report. A row that skips or updates
+     * an existing asset needs no file; remote links are only fetched while importing.
+     */
+    protected function rejectUnusableServerFile(array $rowData, int $rowNumber): bool
+    {
+        $source = trim((string) $rowData['path']);
+
+        if ($this->isHttpUrl($source)) {
+            return false;
+        }
+
+        $fileName = trim((string) ($rowData['file_name'] ?? '')) ?: $this->leafName($source);
+
+        $localPath = $this->hasParentSegment($source)
+            ? null
+            : $this->resolveServerFile((string) ($this->import->images_directory_path ?? ''), $source, $fileName);
+
+        if ($localPath === null) {
+            if ($this->reusesExistingAsset($rowData, $fileName)) {
+                return false;
+            }
+
+            $this->skipRow($rowNumber, self::ERROR_MEDIA_SOURCE_NOT_FOUND, 'path', trans($this->messages[self::ERROR_MEDIA_SOURCE_NOT_FOUND]));
+
+            return true;
+        }
+
+        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+
+        if (AssetHelper::isForbiddenFile($extension, File::mimeType($localPath) ?: null, $fileName, $localPath)) {
+            $this->skipRow($rowNumber, self::ERROR_FORBIDDEN_FILE, 'path', trans($this->messages[self::ERROR_FORBIDDEN_FILE]));
+
+            return true;
+        }
+
+        return false;
+    }
+
+    protected function hasParentSegment(string $source): bool
+    {
+        return in_array('..', preg_split('#[\\\\/]+#', $source) ?: [], true);
+    }
+
+    /**
+     * Whether the row's conflict strategy skips or only updates the metadata of an asset that
+     * already exists at its destination, which needs no source file.
+     */
+    protected function reusesExistingAsset(array $rowData, string $fileName): bool
+    {
+        $conflictStrategy = $this->import->jobInstance->filters['conflict_strategy'] ?? 'skip';
+
+        if (! in_array($conflictStrategy, ['skip', 'update_metadata'], true)) {
+            return false;
+        }
+
+        try {
+            $damPath = $this->buildDamPath($this->directoryNames($rowData)[0] ?? '', $fileName);
+
+            return Asset::where('path', $this->pathResolver->destinationPath($damPath, $fileName))->exists();
+        } catch (InvalidPathException) {
+            return false;
+        }
     }
 
     public function importBatch(JobTrackBatchContract $batch): bool
@@ -151,7 +240,7 @@ class Importer extends AbstractImporter
             if ($batch->jobTrack->action == Import::ACTION_DELETE) {
                 $this->deleteAssets($batch);
             } else {
-                $this->saveAssets($batch);
+                $this->withTaggingTracker(fn () => $this->saveAssets($batch));
             }
         });
 
@@ -199,6 +288,58 @@ class Importer extends AbstractImporter
         }
     }
 
+    /**
+     * All batches of one import share a tracker, so its AI tagging shows as one Job Tracker entry rather than one per image.
+     * The batch holds the tracker open while it runs, so the entry cannot complete before the batch has queued its last image.
+     */
+    protected function withTaggingTracker(callable $callback): void
+    {
+        $tracker = ($this->import->jobInstance->filters['auto_tag'] ?? false) && app(AssetAutoTaggingService::class)->isEnabled()
+            ? $this->openTaggingTracker()
+            : null;
+
+        $hold = $tracker ? UploadBatch::create([
+            'upload_tracker_id' => $tracker->id,
+            'state'             => UploadBatch::STATE_PROCESSING,
+        ]) : null;
+
+        if ($tracker) {
+            UploadTracker::whereKey($tracker->id)->increment('total_files');
+        }
+
+        $this->taggingTracker = $tracker;
+
+        try {
+            $callback();
+        } finally {
+            $this->taggingTracker = null;
+
+            $this->settleBatch($hold, $tracker, failed: false);
+        }
+    }
+
+    /**
+     * Keyed by the import's job track so concurrent batches resolve the same row; a tracker an earlier batch completed is reopened.
+     */
+    protected function openTaggingTracker(): UploadTracker
+    {
+        $tracker = UploadTracker::createOrFirst(
+            ['uuid' => Uuid::uuid5(Uuid::NAMESPACE_URL, 'dam-asset-import:'.$this->import->id)->toString()],
+            [
+                'user_id'     => $this->import->user_id,
+                'state'       => UploadTracker::STATE_PROCESSING,
+                'total_files' => 0,
+                'started_at'  => now(),
+            ],
+        );
+
+        UploadTracker::whereKey($tracker->id)
+            ->where('state', UploadTracker::STATE_COMPLETED)
+            ->update(['state' => UploadTracker::STATE_PROCESSING, 'completed_at' => null]);
+
+        return $tracker->refresh();
+    }
+
     protected function saveAssets(JobTrackBatchContract $batch): void
     {
         $filters = $this->import->jobInstance->filters ?? [];
@@ -238,18 +379,16 @@ class Importer extends AbstractImporter
                 }
 
                 if ($existing && $conflictStrategy === 'update_metadata') {
-                    $result = $this->ingestionService->ingest(
+                    $result = $this->ingestRow(fn (): IngestResult => $this->ingestionService->ingest(
                         localPath: '',
                         damPath: $damPath,
                         fileName: $fileName,
                         conflictStrategy: 'update_metadata',
                         autoTag: $autoTag,
                         extraDirectoryNames: $extraDirectories,
-                    );
+                    ), $rowData);
 
                     if ($result->asset) {
-                        $this->applyTags($result->asset, $rowData);
-                        $this->applyProperties($result->asset, $rowData);
                         $this->updatedItemsCount++;
                     }
 
@@ -269,21 +408,19 @@ class Importer extends AbstractImporter
                     continue;
                 }
 
-                $result = $this->ingestionService->ingest(
+                $result = $this->ingestRow(fn (): IngestResult => $this->ingestionService->ingest(
                     localPath: $localPath,
                     damPath: $damPath,
                     fileName: $fileName,
                     conflictStrategy: $conflictStrategy,
                     autoTag: $autoTag,
                     extraDirectoryNames: $extraDirectories,
-                );
+                    tracker: $this->taggingTracker,
+                ), $rowData);
 
                 if ($result->status === 'skipped' || ! $result->asset) {
                     continue;
                 }
-
-                $this->applyTags($result->asset, $rowData);
-                $this->applyProperties($result->asset, $rowData);
 
                 if ($result->status === 'created') {
                     $this->createdItemsCount++;
@@ -317,6 +454,41 @@ class Importer extends AbstractImporter
 
         if ($skippedCount > 0) {
             $this->logSkipSummary($batch->id, $skippedCount);
+        }
+    }
+
+    /**
+     * Ingest one row and apply its tags and properties as a single unit: when any
+     * step fails the database work is rolled back, a newly stored file is
+     * removed, an overwritten file is put back and the storage folders the row
+     * created are dropped, so a failed row leaves nothing behind.
+     *
+     * @param  callable(): IngestResult  $ingest
+     */
+    protected function ingestRow(callable $ingest, array $rowData): IngestResult
+    {
+        $result = null;
+
+        try {
+            return DB::transaction(function () use ($ingest, $rowData, &$result): IngestResult {
+                $result = $ingest();
+
+                if ($result->status !== 'skipped' && $result->asset) {
+                    $this->applyTags($result->asset, $rowData);
+                    $this->applyProperties($result->asset, $rowData);
+                }
+
+                return $result;
+            });
+        } catch (\Throwable $e) {
+            if ($result?->status === 'created' && $result->asset) {
+                $this->ingestionService->discardStoredFile($result->asset->path);
+            }
+
+            $this->ingestionService->restoreOverwrittenFile();
+            $this->ingestionService->forgetResolvedDirectories();
+
+            throw $e;
         }
     }
 
@@ -432,17 +604,54 @@ class Importer extends AbstractImporter
         $this->assetTagRepository->attachTagsByName($asset, $tags);
     }
 
-    protected function applyProperties(Asset $asset, array $rowData): void
+    /**
+     * Decode the "properties" column: an empty value is no properties, valid
+     * input is a JSON list of objects, and anything else returns null.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    protected function decodeProperties(array $rowData): ?array
     {
         $raw = trim((string) ($rowData['properties'] ?? ''));
 
         if ($raw === '') {
-            return;
+            return [];
         }
 
         $properties = json_decode($raw, true);
 
-        if (! is_array($properties)) {
+        if (! is_array($properties) || ! array_is_list($properties)) {
+            return null;
+        }
+
+        foreach ($properties as $property) {
+            if (! is_array($property) || (array_is_list($property) && $property !== [])) {
+                return null;
+            }
+        }
+
+        return $properties;
+    }
+
+    /**
+     * Record a properties_invalid row error when the "properties" column cannot be decoded.
+     */
+    protected function rejectInvalidProperties(array $rowData, int $rowNumber): bool
+    {
+        if ($this->decodeProperties($rowData) !== null) {
+            return false;
+        }
+
+        $this->skipRow($rowNumber, self::ERROR_PROPERTIES_INVALID, 'properties', trans($this->messages[self::ERROR_PROPERTIES_INVALID]));
+
+        return true;
+    }
+
+    protected function applyProperties(Asset $asset, array $rowData): void
+    {
+        $properties = $this->decodeProperties($rowData);
+
+        if (! $properties) {
             return;
         }
 

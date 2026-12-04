@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Webkul\DAM\Jobs\TagAssetWithAi;
 use Webkul\DAM\Models\Asset;
+use Webkul\DAM\Models\AssetResourceMapping;
 use Webkul\DAM\Models\Directory;
 use Webkul\DAM\Services\DirectoryPermissionService;
 use Webkul\DAM\Services\MetadataExtractionService;
@@ -50,7 +51,7 @@ it('returns edit payload for an asset via api', function () {
     $asset = Asset::factory()->create();
 
     $response = $this->withHeaders($this->headers)
-        ->putJson(route('admin.api.dam.assets.edit', $asset->id));
+        ->getJson(route('admin.api.dam.assets.edit', $asset->id));
 
     $response->assertOk()
         ->assertJsonPath('success', true)
@@ -59,8 +60,18 @@ it('returns edit payload for an asset via api', function () {
 
 it('returns 404 when editing a non-existent asset via api', function () {
     $this->withHeaders($this->headers)
-        ->putJson(route('admin.api.dam.assets.edit', 999999))
+        ->getJson(route('admin.api.dam.assets.edit', 999999))
         ->assertStatus(404);
+});
+
+it('rejects a put to the read-only edit endpoint instead of reporting a save that never happens', function () {
+    $asset = Asset::factory()->create(['file_name' => 'original.png']);
+
+    $this->withHeaders($this->headers)
+        ->putJson(route('admin.api.dam.assets.edit', $asset->id), ['file_name' => 'renamed.png'])
+        ->assertStatus(405);
+
+    expect($asset->fresh()->file_name)->toBe('original.png');
 });
 
 it('updates an asset via the api update endpoint', function () {
@@ -217,6 +228,26 @@ it('returns 404 when destroying a non-existent asset via api', function () {
     $this->withHeaders($this->headers)
         ->deleteJson(route('admin.api.dam.assets.destroy', 999999))
         ->assertStatus(404);
+});
+
+it('returns 409 when destroying an asset linked to a product via api', function () {
+    $asset = Asset::factory()->create();
+
+    AssetResourceMapping::create([
+        'type'          => 'product',
+        'related_field' => 'image',
+        'dam_asset_id'  => $asset->id,
+    ]);
+
+    $this->withHeaders($this->headers)
+        ->deleteJson(route('admin.api.dam.assets.destroy', $asset->id))
+        ->assertStatus(409)
+        ->assertJsonPath('success', false)
+        ->assertJsonPath('message', trans('dam::app.admin.dam.asset.delete-failed-due-to-attached-resources', [
+            'assets' => $asset->file_name,
+        ]));
+
+    $this->assertDatabaseHas($this->getFullTableName(Asset::class), ['id' => $asset->id]);
 });
 
 it('returns 404 when downloading a missing asset via api', function () {
@@ -465,7 +496,7 @@ it('returns 403 when editing an asset in a denied directory via api', function (
     $headers = makeCustomAssetApiHeaders($granted);
 
     $this->withHeaders($headers)
-        ->putJson(route('admin.api.dam.assets.edit', $asset->id))
+        ->getJson(route('admin.api.dam.assets.edit', $asset->id))
         ->assertStatus(403);
 });
 
