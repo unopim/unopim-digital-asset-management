@@ -181,6 +181,11 @@
                 },
 
                 signalChange() {
+                    this.$emitter.emit('media-image:change', {
+                        name: this.name,
+                        url: this.assets.find((asset) => asset.url)?.url ?? null,
+                    });
+
                     this.$nextTick(() => {
                         if (this.$el && this.$el.dispatchEvent) {
                             this.$el.dispatchEvent(new CustomEvent('unsaved-changes:touch', {
