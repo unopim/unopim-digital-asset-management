@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Storage;
 use Webkul\DAM\Models\Directory;
 
 beforeEach(function () {
+    $this->damEnsureRootDirectory();
     $this->loginAsAdmin();
     $this->disk = Directory::getAssetDisk();
     Storage::fake($this->disk);

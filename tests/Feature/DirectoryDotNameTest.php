@@ -7,6 +7,7 @@ use Webkul\DAM\Models\Directory;
 use Webkul\DAM\Repositories\DirectoryRepository;
 
 beforeEach(function () {
+    $this->damEnsureRootDirectory();
     $this->loginAsAdmin();
     $this->disk = Directory::getAssetDisk();
     Storage::fake($this->disk);

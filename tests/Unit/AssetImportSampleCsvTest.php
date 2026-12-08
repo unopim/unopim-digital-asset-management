@@ -7,7 +7,7 @@ it('ships a sample csv whose header is a subset of the importer columns and carr
 
     expect(is_file($sample))->toBeTrue();
 
-    $header = str_getcsv(trim(explode("\n", file_get_contents($sample))[0]));
+    $header = str_getcsv(trim(explode("\n", file_get_contents($sample))[0]), escape: '\\');
 
     $importer = app(Importer::class);
     $columns = new ReflectionProperty($importer, 'validColumnNames');
