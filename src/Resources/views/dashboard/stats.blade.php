@@ -7,6 +7,9 @@
         $damHealth = $damStats['health'];
         $damTotal  = $damStats['totals']['assets'];
 
+        $damPimEnabled = dam_pim_enabled()
+            && app(\Webkul\Core\Platform\ModuleGate::class)->enabled(\Webkul\Core\Platform\Module::Pim);
+
         $damTypeMeta = [
             'image'    => ['label' => trans('dam::app.dashboard.types.image'),    'color' => 'var(--chart-1)'],
             'video'    => ['label' => trans('dam::app.dashboard.types.video'),    'color' => 'var(--chart-2)'],
@@ -36,13 +39,13 @@
 
         $damUsedPercent = $damTotal > 0 ? max(0, min(100, (int) round($damHealth['linked'] / $damTotal * 100))) : 0;
 
-        $damHealthTiles = [
-            [
+        $damHealthTiles = array_filter([
+            $damPimEnabled ? [
                 'label'  => trans('dam::app.dashboard.health.unused'),
                 'count'  => $damHealth['unused'],
                 'status' => $damHealth['unused'] > 0 ? trans('dam::app.dashboard.health.unused-detail') : trans('dam::app.dashboard.health.unused-none'),
                 'color'  => $damHealth['unused'] > 0 ? 'var(--chart-warning)' : 'var(--chart-success)',
-            ],
+            ] : null,
             [
                 'label'  => trans('dam::app.dashboard.health.untagged'),
                 'count'  => $damHealth['untagged'],
@@ -55,7 +58,7 @@
                 'status' => $damHealth['active_shares'] > 0 ? trans('dam::app.dashboard.health.active-shares-detail') : trans('dam::app.dashboard.health.active-shares-none'),
                 'color'  => $damHealth['active_shares'] > 0 ? 'var(--chart-2)' : 'var(--chart-muted)',
             ],
-        ];
+        ]);
     @endphp
 
     <div class="flex items-center justify-between gap-3 mt-4 mb-4">
@@ -116,33 +119,35 @@
                     @lang('dam::app.dashboard.health.empty')
                 </p>
             @else
-                <div>
-                    <div class="flex items-center justify-between gap-3 mb-2">
-                        <span class="text-sm text-zinc-600 dark:text-slate-300">
-                            @lang('dam::app.dashboard.health.catalog-usage')
-                        </span>
-                        <span class="text-2xl font-bold leading-none text-zinc-800 dark:text-slate-50">
-                            {{ $damUsedPercent }}%
-                        </span>
+                @if ($damPimEnabled)
+                    <div>
+                        <div class="flex items-center justify-between gap-3 mb-2">
+                            <span class="text-sm text-zinc-600 dark:text-slate-300">
+                                @lang('dam::app.dashboard.health.catalog-usage')
+                            </span>
+                            <span class="text-2xl font-bold leading-none text-zinc-800 dark:text-slate-50">
+                                {{ $damUsedPercent }}%
+                            </span>
+                        </div>
+
+                        <div class="w-full h-2 rounded-full bg-zinc-100 dark:bg-cherry-800 overflow-hidden">
+                            <svg class="block w-full h-full text-success" viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true">
+                                @if ($damUsedPercent > 0)
+                                    <line x1="0" y1="1" x2="{{ $damUsedPercent }}" y2="1" stroke="currentColor" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+                                @endif
+                            </svg>
+                        </div>
+
+                        <p class="text-xs text-zinc-500 dark:text-slate-400 mt-2">
+                            @lang('dam::app.dashboard.health.catalog-usage-detail', [
+                                'used'  => number_format($damHealth['linked']),
+                                'total' => number_format($damTotal),
+                            ])
+                        </p>
                     </div>
+                @endif
 
-                    <div class="w-full h-2 rounded-full bg-zinc-100 dark:bg-cherry-800 overflow-hidden">
-                        <svg class="block w-full h-full text-success" viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true">
-                            @if ($damUsedPercent > 0)
-                                <line x1="0" y1="1" x2="{{ $damUsedPercent }}" y2="1" stroke="currentColor" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-                            @endif
-                        </svg>
-                    </div>
-
-                    <p class="text-xs text-zinc-500 dark:text-slate-400 mt-2">
-                        @lang('dam::app.dashboard.health.catalog-usage-detail', [
-                            'used'  => number_format($damHealth['linked']),
-                            'total' => number_format($damTotal),
-                        ])
-                    </p>
-                </div>
-
-                <div class="flex gap-3 flex-wrap mt-4">
+                <div @class(['flex gap-3 flex-wrap', 'mt-4' => $damPimEnabled]) @style(['margin-block: auto' => ! $damPimEnabled])>
                     @foreach ($damHealthTiles as $tile)
                         <div class="flex flex-col flex-1 min-w-0 p-3 rounded-md border border-zinc-100 dark:border-cherry-800">
                             <span class="text-2xl font-bold leading-none text-zinc-800 dark:text-slate-50">

@@ -158,7 +158,7 @@ class EventServiceProvider extends ServiceProvider
             $viewRenderEventManager->addTemplate('dam::dashboard.cards');
         });
 
-        Event::listen('unopim.admin.dashboard.index.product-stats.after', static function (ViewRenderEventManager $viewRenderEventManager) {
+        Event::listen('unopim.admin.dashboard.index.analytics.after', static function (ViewRenderEventManager $viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('dam::dashboard.stats');
         });
 
