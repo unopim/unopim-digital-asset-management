@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -223,3 +224,83 @@ it('reports stats and 404s for an unknown session', function () {
     $this->getJson(route('admin.dam.assets.upload.stats', (string) Str::uuid()))
         ->assertStatus(404);
 });
+
+it('returns 404 without querying the tracker when the upload route id is not a uuid', function (string $method, string $action, string $id) {
+    $trackerQueries = 0;
+    DB::listen(function ($query) use (&$trackerQueries) {
+        if (str_contains($query->sql, 'dam_upload_trackers')) {
+            $trackerQueries++;
+        }
+    });
+
+    $this->json($method, '/admin/dam/assets/upload/'.$action.'/'.$id)->assertNotFound();
+
+    expect($trackerQueries)->toBe(0);
+})->with([
+    ['GET', 'stats'],
+    ['POST', 'pause'],
+    ['POST', 'resume'],
+    ['POST', 'cancel'],
+    ['POST', 'retry'],
+    ['POST', 'complete'],
+])->with(['1', 'abc', '00000000-0000-0000-0000-00000000000g']);
+
+it('still resolves upload routes for a valid but unknown uuid', function () {
+    $this->postJson(route('admin.dam.assets.upload.pause', (string) Str::uuid()))->assertNotFound();
+});
+
+it('rejects an upload whose session_uuid is not a uuid', function (string $route, mixed $sessionUuid) {
+    $directory = Directory::factory()->create(['name' => 'New']);
+    $trackers = UploadTracker::count();
+
+    $this->postJson(route($route), [
+        'files'          => [UploadedFile::fake()->create('test.txt', 1)],
+        'relative_paths' => ['New/test.txt'],
+        'directory_id'   => $directory->id,
+        'session_uuid'   => $sessionUuid,
+    ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['session_uuid']);
+
+    expect(UploadTracker::count())->toBe($trackers);
+})->with([
+    'admin.dam.assets.upload',
+    'admin.dam.assets.upload_folder',
+])->with([
+    'integer-like string' => ['1'],
+    'plain string'        => ['abc'],
+    'array'               => [['1']],
+]);
+
+it('rejects a non-integer directory_id without sending it to the database', function (string $route, string $suffix) {
+    $directoryId = Directory::factory()->create(['name' => 'New'])->id.$suffix;
+    $headers = str_starts_with($route, 'admin.api.') ? $this->getAuthenticationHeaders() : [];
+
+    $leaked = [];
+    DB::listen(function ($query) use (&$leaked, $directoryId) {
+        if (in_array($directoryId, $query->bindings, true)) {
+            $leaked[] = $query->sql;
+        }
+    });
+
+    $this->withHeaders($headers)->postJson(route($route), [
+        'files'          => [UploadedFile::fake()->create('test.txt', 1)],
+        'relative_paths' => ['New/test.txt'],
+        'paths'          => ['Child'],
+        'session_uuid'   => (string) Str::uuid(),
+        'directory_id'   => $directoryId,
+    ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['directory_id']);
+
+    expect($leaked)->toBe([]);
+})->with([
+    'admin.dam.assets.upload',
+    'admin.dam.assets.upload_folder',
+    'admin.dam.assets.upload.tracker',
+    'admin.dam.directory.create_structure',
+    'admin.api.dam.assets.upload',
+])->with([
+    'numeric prefix' => ['abc'],
+    'decimal'        => ['.5'],
+]);

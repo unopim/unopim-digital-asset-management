@@ -1,3 +1,4 @@
+@php($imageEditLimits = app(\Webkul\DAM\Services\ImageEditLimits::class))
 <div
     v-if="isEditOpen"
     class="fixed inset-0 z-[10010] flex items-center justify-center"
@@ -168,7 +169,7 @@
                                 :class="bgSubTab === 'color'
                                     ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
                                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'"
-                                @click="bgSubTab = 'color'"
+                                @click="selectBgSubTab('color')"
                             >{{ trans('dam::app.admin.dam.asset.edit.image-editor.bg-tab-color') }}</button>
                             <button
                                 type="button"
@@ -176,7 +177,7 @@
                                 :class="bgSubTab === 'upload'
                                     ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
                                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'"
-                                @click="bgSubTab = 'upload'"
+                                @click="selectBgSubTab('upload')"
                             >{{ trans('dam::app.admin.dam.asset.edit.image-editor.bg-tab-upload') }}</button>
                             <button
                                 type="button"
@@ -184,7 +185,7 @@
                                 :class="bgSubTab === 'ai'
                                     ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
                                     : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'"
-                                @click="bgSubTab = 'ai'"
+                                @click="selectBgSubTab('ai')"
                             >{{ trans('dam::app.admin.dam.asset.edit.image-editor.bg-tab-ai') }}</button>
                         </div>
 
@@ -333,8 +334,9 @@
                                 <input
                                     type="number"
                                     v-model.number="cropWidth"
-                                    min="1" max="10000"
+                                    min="1" max="{{ $imageEditLimits->maxDimension() }}" step="1"
                                     placeholder="{{ trans('dam::app.admin.dam.asset.edit.image-editor.auto') }}"
+                                    :class="cropScaleError ? '!border-red-600' : ''"
                                     class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 />
                             </div>
@@ -343,13 +345,16 @@
                                 <input
                                     type="number"
                                     v-model.number="cropHeight"
-                                    min="1" max="10000"
+                                    min="1" max="{{ $imageEditLimits->maxDimension() }}" step="1"
                                     placeholder="{{ trans('dam::app.admin.dam.asset.edit.image-editor.auto') }}"
+                                    :class="cropScaleError ? '!border-red-600' : ''"
                                     class="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 />
                             </div>
                         </div>
+                        <p v-if="cropScaleError" class="text-xs text-danger">@{{ cropScaleError }}</p>
                         <p class="text-xs text-gray-400 dark:text-gray-500">{{ trans('dam::app.admin.dam.asset.edit.image-editor.blank-keep-dims') }}</p>
+                        <p class="text-xs text-gray-400 dark:text-gray-500">{{ trans('dam::app.admin.dam.asset.edit.image-editor.resize-limit-hint', ['max' => $imageEditLimits->maxDimension(), 'megapixel' => $imageEditLimits->maxMegapixels()]) }}</p>
 
                         <div v-if="editError" class="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 text-xs text-red-600 dark:text-red-400">
                             @{{ editError }}
@@ -357,8 +362,8 @@
                         <button
                             type="button"
                             class="w-full primary-button justify-center"
-                            :disabled="editApplying"
-                            :class="editApplying ? 'opacity-60 cursor-not-allowed' : ''"
+                            :disabled="editApplying || !!cropScaleError"
+                            :class="editApplying || cropScaleError ? 'opacity-60 cursor-not-allowed' : ''"
                             @click="applyEdit"
                         >
                             <template v-if="editApplying">

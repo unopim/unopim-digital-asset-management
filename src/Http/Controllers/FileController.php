@@ -2,6 +2,7 @@
 
 namespace Webkul\DAM\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
@@ -73,6 +74,38 @@ class FileController
         return Asset::where('meta_data->thumbnail_path', $path)
             ->orWhere('meta_data->cover_art_path', $path)
             ->first();
+    }
+
+    /**
+     * A path that can name a stored file: a non-empty string with no ".." segment.
+     * Flysystem throws on a ".." that climbs above the disk root, which was a 500.
+     * Only whole segments count, so a name like "report..final.pdf" stays valid.
+     */
+    protected function isSafePath(string $path): bool
+    {
+        return $path !== '' && ! in_array('..', preg_split('#[\\\\/]#', $path), true);
+    }
+
+    /**
+     * The decoded `path` query value, or null when it is missing, not a string (?path[]=x)
+     * or not a safe path.
+     */
+    protected function requestedPath(): ?string
+    {
+        $path = request()->input('path');
+
+        if (! is_string($path)) {
+            return null;
+        }
+
+        $path = urldecode($path);
+
+        return $this->isSafePath($path) ? $path : null;
+    }
+
+    protected function invalidPathResponse(): JsonResponse
+    {
+        return response()->json(['error' => trans('dam::app.admin.dam.file.not-found')], 400);
     }
 
     protected function assertPathAllowed(string $path)
@@ -211,6 +244,10 @@ class FileController
             return abort(403, trans('dam::app.admin.permissions.unauthorized'));
         }
 
+        if (! $this->isSafePath($path)) {
+            return $this->invalidPathResponse();
+        }
+
         $this->assertPathAllowed($path);
 
         $disk = Directory::getAssetDisk();
@@ -241,7 +278,12 @@ class FileController
             return abort(403, trans('dam::app.admin.permissions.unauthorized'));
         }
 
-        $path = urldecode(request()->path);
+        $path = $this->requestedPath();
+
+        if ($path === null) {
+            return $this->invalidPathResponse();
+        }
+
         $this->assertPathAllowed($path);
 
         $asset = Asset::where('path', $path)->first();
@@ -445,7 +487,12 @@ class FileController
             return abort(403, trans('dam::app.admin.permissions.unauthorized'));
         }
 
-        $path = urldecode(request()->path);
+        $path = $this->requestedPath();
+
+        if ($path === null) {
+            return $this->invalidPathResponse();
+        }
+
         $this->assertPathAllowed($path);
         $customSize = intval(request()->get('size'));
 

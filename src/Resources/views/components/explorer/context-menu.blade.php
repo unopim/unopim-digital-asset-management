@@ -1,4 +1,5 @@
 @once('v-dam-explorer-ctx')
+@include('dam::components.directory.zip-download-script')
 @push('scripts')
 <script type="text/x-template" id="v-dam-explorer-ctx-template">
     <div
@@ -220,7 +221,7 @@ app.component('v-dam-explorer-ctx', {
         preview()     { this.$emitter.emit('dam-open-preview', this.item.id); this.close(); },
         edit()        { this.$navigate(`{{ route('admin.dam.assets.edit', ':id') }}`.replace(':id', this.item.id)); },
         renameAsset() { this.$emitter.emit(`dam:explorer-rename-asset:${this.tabId}`, { asset: this.item }); this.close(); },
-        download()    { window.open(`{{ route('admin.dam.assets.download', ':id') }}`.replace(':id', this.item.id), '_self'); this.close(); },
+        download()    { window.damDownloadAsset(this, this.item.id); this.close(); },
         ctxRefresh(delayed = false) {
             this.$emitter.emit(`dam:explorer-ctx-refresh:${this.tabId}`);
             if (delayed) setTimeout(() => this.$emitter.emit(`dam:explorer-ctx-refresh:${this.tabId}`), 800);
@@ -260,7 +261,7 @@ app.component('v-dam-explorer-ctx', {
                 })
                 .catch(e => this.$emitter.emit('add-flash', { type: 'error', message: e?.response?.data?.message ?? "@lang('dam::app.admin.dam.index.directory.something-wrong')" }));
         },
-        downloadZip() { this.close(); window.open(`{{ route('admin.dam.directory.zip_download', ':id') }}`.replace(':id', this.item.id), '_self'); },
+        downloadZip() { this.close(); window.damDownloadDirectoryZip(this, this.item.id); },
         share()       { this.close(); this.$emitter.emit('open-share-modal', { targetType:'directory', targetId: this.item.id }); },
         uploadHere()       { this.close(); this.$emitter.emit(`dam:explorer-upload-here:${this.tabId}`, { directoryId: this.item.id }); },
         folderUploadHere() { this.close(); this.$emitter.emit(`dam:explorer-folder-upload-here:${this.tabId}`, { directoryId: this.item.id }); },

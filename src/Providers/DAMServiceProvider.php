@@ -11,12 +11,15 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Webkul\Admin\DataGrids\Catalog\ProductDataGrid;
+use Webkul\Admin\DataGrids\Settings\DataTransfer\JobTrackerGrid;
 use Webkul\Admin\Http\Controllers\Settings\DataTransfer\ImportController;
 use Webkul\Admin\Http\Requests\ProductForm;
 use Webkul\AdminApi\ApiDataSource\Catalog\ConfigurableProductDataSource as BaseConfigurableProductDataSource;
 use Webkul\AdminApi\ApiDataSource\Catalog\SimpleProductDataSource as BaseSimpleProductDataSource;
 use Webkul\Attribute\Models\Attribute;
 use Webkul\Attribute\Models\AttributeTranslation;
+use Webkul\Category\Validator\Catalog\CategoryRequestValidator;
+use Webkul\Category\Validator\Catalog\CategoryValidator;
 use Webkul\DAM\ApiDataSource\Catalog\ConfigurableProductDataSource;
 use Webkul\DAM\ApiDataSource\Catalog\SimpleProductDataSource;
 use Webkul\DAM\Console\Commands\BackfillThumbnails;
@@ -41,7 +44,9 @@ use Webkul\DAM\Integrations\Pim\PimProductResolver;
 use Webkul\DAM\Integrations\Standalone\NullCategoryResolver;
 use Webkul\DAM\Integrations\Standalone\NullProductResolver;
 use Webkul\DAM\Models\DamConfiguration;
+use Webkul\DAM\Repositories\DirectoryApiKeyPermissionRepository;
 use Webkul\DAM\Repositories\DirectoryRolePermissionRepository;
+use Webkul\DAM\Services\AssetAutoTaggingService;
 use Webkul\DAM\Services\AssetWebhookDispatcher;
 use Webkul\DAM\Services\DirectoryPermissionService;
 use Webkul\DAM\Services\WebhookService;
@@ -145,6 +150,7 @@ class DAMServiceProvider extends ServiceProvider
 
         Route::middleware(['web', 'admin', 'dam'])
             ->prefix(config('app.admin_url').'/dam')
+            ->where(['id' => '[0-9]{1,18}'])
             ->group(__DIR__.'/../Routes/explorer-routes.php');
 
         Route::middleware('web')->group(__DIR__.'/../Routes/web.php');
@@ -179,9 +185,16 @@ class DAMServiceProvider extends ServiceProvider
 
         Blade::anonymousComponentPath(__DIR__.'/../Resources/views/components', 'dam');
 
+        view()->composer('dam::components.explorer.toolbar', function ($view) {
+            $view->with('canAiTag', bouncer()->hasPermission('dam.asset.update')
+                && bouncer()->hasPermission('dam.tags.create')
+                && app(AssetAutoTaggingService::class)->isAvailable());
+        });
+
         view()->composer('dam::admin.roles.dam-permissions-tab', function ($view) {
+            $isApiKey = request()->routeIs('admin.configuration.integrations.*');
             $roleId = request()->route('id');
-            $role = $roleId ? Role::find($roleId) : null;
+            $role = $roleId && ! $isApiKey ? Role::find($roleId) : null;
 
             $settings = $role
                 ? DB::table('dam_role_settings')->where('role_id', $role->id)->first()
@@ -192,12 +205,26 @@ class DAMServiceProvider extends ServiceProvider
                 : [];
             $inheritChildren = (bool) ($settings?->inherit_children ?? false);
 
+            $allDirectories = (bool) ($settings?->all_directories ?? false);
+
             $damEnabled = true;
+
+            if ($isApiKey) {
+                $apiKeyRepository = app(DirectoryApiKeyPermissionRepository::class);
+
+                $apiKeySettings = $apiKeyRepository->getSettings((int) $roleId);
+                $grantedIds = $apiKeyRepository->getGrantedIds((int) $roleId);
+                $allDirectories = $apiKeySettings['all_directories'];
+                $inheritChildren = $apiKeySettings['inherit_children'];
+
+                $damEnabled = bouncer()->hasPermission('dam.directory');
+            }
 
             $view->with([
                 'role'                       => $role,
+                'isApiKey'                   => $isApiKey,
                 'grantedIds'                 => $grantedIds,
-                'allDirectories'             => (bool) ($settings?->all_directories ?? false),
+                'allDirectories'             => $allDirectories,
                 'inheritChildren'            => $inheritChildren,
                 'damEnabled'                 => $damEnabled,
                 'routeDirectory'             => route('admin.dam.directory.index'),
@@ -241,6 +268,8 @@ class DAMServiceProvider extends ServiceProvider
 
         $this->app->bind(ImportController::class, \Webkul\DAM\Http\Controllers\Settings\DataTransfer\ImportController::class);
 
+        $this->app->bind(JobTrackerGrid::class, \Webkul\DAM\DataGrids\DataTransfer\JobTrackerGrid::class);
+
         if ($this->pimEnabled()) {
             $this->app->bind(ProductAttributeValuesNormalizer::class, ProductValuesNormalizer::class);
 
@@ -251,6 +280,10 @@ class DAMServiceProvider extends ServiceProvider
             $this->app->bind(ProductJobValidator::class, \Webkul\DAM\Validators\JobInstances\Import\ProductJobValidator::class);
 
             $this->app->bind(CategoryJobValidator::class, \Webkul\DAM\Validators\JobInstances\Import\CategoryJobValidator::class);
+
+            $this->app->bind(CategoryValidator::class, \Webkul\DAM\Validators\Catalog\CategoryValidator::class);
+
+            $this->app->bind(CategoryRequestValidator::class, \Webkul\DAM\Validators\Catalog\CategoryRequestValidator::class);
 
             $this->app->bind(ProductForm::class, \Webkul\DAM\Http\Requests\ProductForm::class);
 

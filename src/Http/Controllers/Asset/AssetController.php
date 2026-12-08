@@ -4,21 +4,26 @@ namespace Webkul\DAM\Http\Controllers\Asset;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Webkul\Admin\Http\Controllers\Controller;
 use Webkul\Admin\Http\Requests\MassDestroyRequest;
-use Webkul\Admin\Http\Requests\MassUpdateRequest;
 use Webkul\DAM\DataGrids\Asset\AssetDataGrid;
 use Webkul\DAM\Filesystem\FileStorer;
 use Webkul\DAM\Helpers\AssetHelper;
+use Webkul\DAM\Helpers\DashboardStats;
+use Webkul\DAM\Http\Requests\CustomDownloadRequest;
 use Webkul\DAM\Jobs\GeneratePdfThumbnail;
 use Webkul\DAM\Jobs\GenerateVideoThumbnail;
 use Webkul\DAM\Jobs\ProcessAssetUpload;
+use Webkul\DAM\Jobs\TagAssetWithAi;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\AssetComments;
 use Webkul\DAM\Models\Directory;
@@ -28,9 +33,11 @@ use Webkul\DAM\Repositories\AssetRepository;
 use Webkul\DAM\Repositories\AssetTagRepository;
 use Webkul\DAM\Repositories\DirectoryRepository;
 use Webkul\DAM\Repositories\DirectoryRolePermissionRepository;
+use Webkul\DAM\Rules\DirectoryName;
 use Webkul\DAM\Services\AiTaggingJobTrackerService;
 use Webkul\DAM\Services\AssetAutoTaggingService;
 use Webkul\DAM\Services\DirectoryPermissionService;
+use Webkul\DAM\Services\ImageEditLimits;
 use Webkul\DAM\Services\MetadataExtractionService;
 use Webkul\DAM\Traits\AutoTagEligibility;
 use Webkul\DAM\Traits\Directory as DirectoryTrait;
@@ -39,6 +46,11 @@ use ZipArchive;
 class AssetController extends Controller
 {
     use AutoTagEligibility, DirectoryTrait;
+
+    /**
+     * Length of the dam_assets.path column; folder path plus file name must fit.
+     */
+    protected const ASSET_PATH_MAX_LENGTH = 255;
 
     public function __construct(
         protected AssetRepository $assetRepository,
@@ -136,7 +148,11 @@ class AssetController extends Controller
             ? number_format($bytes / 1048576, 2).' MB'
             : ($bytes >= 1024 ? number_format($bytes / 1024, 1).' KB' : ($bytes > 0 ? $bytes.' B' : null));
 
-        return view('dam::asset.edit', compact('asset', 'id', 'tags', 'assetPosition', 'assetTotal', 'fileSize', 'directoryAncestors', 'directory'));
+        $aiTaggingPending = $this->autoTaggingService->isPending($asset);
+
+        $canAiTag = $this->autoTagEligible() && $this->autoTaggingService->isAvailable();
+
+        return view('dam::asset.edit', compact('asset', 'id', 'tags', 'assetPosition', 'assetTotal', 'fileSize', 'directoryAncestors', 'directory', 'aiTaggingPending', 'canAiTag'));
     }
 
     protected function getNextAndPreviousAssets($asset, $id, ?Directory $directory = null)
@@ -156,8 +172,23 @@ class AssetController extends Controller
 
     public function getMetadataById($id)
     {
+        $asset = $this->assetRepository->find($id);
+
+        if (! $asset) {
+            return response()->json([
+                'success' => false,
+                'message' => trans('dam::app.admin.dam.asset.datagrid.not-found-to-show'),
+            ], 404);
+        }
+
+        if (! $this->canActOnAsset($asset)) {
+            return response()->json([
+                'success' => false,
+                'message' => trans('dam::app.admin.permissions.unauthorized'),
+            ], 403);
+        }
+
         try {
-            $asset = $this->assetRepository->find($id);
             $metaData = [];
 
             if ($asset->meta_data) {
@@ -226,7 +257,8 @@ class AssetController extends Controller
         $request->validate([
             'files'        => 'required|array',
             'files.*'      => 'file|max:'.$maxKb,
-            'directory_id' => 'required|exists:dam_directories,id',
+            'directory_id' => 'required|integer|exists:dam_directories,id',
+            'session_uuid' => 'nullable|uuid',
         ], [
             'files.*.max'      => $sizeMessage,
             'files.*.uploaded' => $sizeMessage,
@@ -271,6 +303,8 @@ class AssetController extends Controller
         $existingByPath = $candidatePaths
             ? Asset::whereIn('path', $candidatePaths)->get()->keyBy('path')
             : collect();
+
+        $queuedAssets = [];
 
         try {
             foreach ($files as $file) {
@@ -322,7 +356,7 @@ class AssetController extends Controller
                     $assetIds[] = $asset->id;
                 }
 
-                $this->queueAssetFinalisation($asset, $tracker);
+                $queuedAssets[] = $asset;
 
                 $uploadFiles[] = $asset;
             }
@@ -347,6 +381,8 @@ class AssetController extends Controller
                     ? $forbiddenFileMessage
                     : trans('dam::app.admin.dam.asset.datagrid.files-upload-failed'),
             ], 500);
+        } finally {
+            rescue(fn () => $this->queueAssetsFinalisation($queuedAssets, $tracker, (int) $directoryId));
         }
     }
 
@@ -394,7 +430,8 @@ class AssetController extends Controller
             'files.*'         => 'file|max:'.$maxKb,
             'relative_paths'  => 'required|array|min:1',
             'relative_paths.*'=> 'string|max:500',
-            'directory_id'    => 'required|exists:dam_directories,id',
+            'directory_id'    => 'required|integer|exists:dam_directories,id',
+            'session_uuid'    => 'nullable|uuid',
         ], [
             'files.*.max'      => $sizeMessage,
             'files.*.uploaded' => $sizeMessage,
@@ -428,11 +465,11 @@ class AssetController extends Controller
             }
 
             $segment = array_shift($segments);
-            $cacheKey = $rootId.'/'.$segment;
+            $cacheKey = $rootId.'/'.mb_strtolower($segment);
 
             if (! isset($dirCache[$cacheKey])) {
                 $existing = Directory::where('parent_id', $rootId)
-                    ->where('name', $segment)
+                    ->whereRaw('LOWER(name) = ?', [mb_strtolower($segment)])
                     ->first();
 
                 if ($existing) {
@@ -452,6 +489,8 @@ class AssetController extends Controller
 
         $assetsByDir = [];
 
+        $queuedAssets = [];
+
         try {
             $fileJobs = [];
 
@@ -468,18 +507,7 @@ class AssetController extends Controller
                     array_shift($parts);
                 }
 
-                $hasBadSegment = false;
-                $forbiddenRe = '/[\\\\\/\:\*\?\"\<\>\|]/u';
-
-                foreach ($parts as $seg) {
-                    if ($seg === '.' || $seg === '..' || mb_strlen($seg) > 255 || preg_match($forbiddenRe, $seg)) {
-                        $hasBadSegment = true;
-
-                        break;
-                    }
-                }
-
-                if ($hasBadSegment) {
+                if (array_filter($parts, fn (string $segment) => ! $this->isValidFolderName($segment))) {
                     $skippedCount++;
 
                     continue;
@@ -566,7 +594,7 @@ class AssetController extends Controller
                     $assetsByDir[$targetDirId][] = $asset->id;
                 }
 
-                $this->queueAssetFinalisation($asset, $tracker);
+                $queuedAssets[] = $asset;
 
                 $uploadedAssets[] = $asset;
             }
@@ -596,7 +624,23 @@ class AssetController extends Controller
                 'success' => false,
                 'message' => trans('dam::app.admin.dam.index.directory.creation-failed'),
             ], 500);
+        } finally {
+            rescue(fn () => $this->queueAssetsFinalisation($queuedAssets, $tracker, $directoryId));
         }
+    }
+
+    /**
+     * Checks a folder-upload path segment with the same rule as a folder created by hand.
+     */
+    protected function isValidFolderName(string $name): bool
+    {
+        $valid = $name !== '';
+
+        (new DirectoryName)->validate('name', $name, function () use (&$valid): void {
+            $valid = false;
+        });
+
+        return $valid;
     }
 
     public function reUpload(Request $request)
@@ -611,7 +655,7 @@ class AssetController extends Controller
 
         $request->validate([
             'file'     => 'required|file|max:'.$maxKb,
-            'asset_id' => 'required|exists:dam_assets,id',
+            'asset_id' => 'required|integer|exists:dam_assets,id',
         ], [
             'file.max'      => $sizeMessage,
             'file.uploaded' => $sizeMessage,
@@ -697,6 +741,10 @@ class AssetController extends Controller
             ]);
 
             $this->dispatchThumbnailJob($asset->fresh());
+
+            if ($this->shouldAutoTag($asset)) {
+                TagAssetWithAi::dispatch($asset->id, $disk, userId: auth()->id())->afterCommit();
+            }
         }
 
         return response()->json([
@@ -730,6 +778,39 @@ class AssetController extends Controller
         return $tracker->isActive() ? $tracker : null;
     }
 
+    /**
+     * Without an upload session, a multi-image request gets its own tracker so its AI tagging shows as one Job Tracker entry rather than one per image.
+     *
+     * @param  array<int, Asset>  $assets
+     */
+    protected function queueAssetsFinalisation(array $assets, ?UploadTracker $tracker, int $directoryId): void
+    {
+        if (! $tracker && count(array_filter($assets, $this->shouldAutoTag(...))) > 1) {
+            $tracker = UploadTracker::create([
+                'uuid'         => (string) Str::uuid(),
+                'user_id'      => auth()->id(),
+                'directory_id' => $directoryId,
+                'state'        => UploadTracker::STATE_PROCESSING,
+                'total_files'  => count($assets),
+                'started_at'   => now(),
+            ]);
+        }
+
+        foreach ($assets as $asset) {
+            $this->queueAssetFinalisation($asset, $tracker);
+        }
+    }
+
+    protected function shouldAutoTag(Asset $asset): bool
+    {
+        return $asset->file_type === 'image'
+            && $this->autoTagEligible()
+            && $this->autoTaggingService->isEnabled();
+    }
+
+    /**
+     * Creates the tag batch now rather than in the queued job, so the tracker's total stays fixed for the session.
+     */
     protected function queueAssetFinalisation(Asset $asset, ?UploadTracker $tracker): void
     {
         $autoTagEligible = $this->autoTagEligible();
@@ -744,7 +825,7 @@ class AssetController extends Controller
                 'state'             => UploadBatch::STATE_PENDING,
             ])->id;
 
-            if ($autoTagEligible && $asset->file_type === 'image' && $this->autoTaggingService->isEnabled()) {
+            if ($this->shouldAutoTag($asset)) {
                 $tagBatchId = UploadBatch::create([
                     'upload_tracker_id' => $tracker->id,
                     'asset_id'          => $asset->id,
@@ -870,6 +951,7 @@ class AssetController extends Controller
             'assetTotal'            => $assetTotal,
             'editUrl'               => route('admin.dam.assets.edit', $id),
             'tags'                  => $tags,
+            'aiTaggingPending'      => $this->autoTaggingService->isPending($asset),
             'badgeCounts'           => [
                 'properties'       => $asset->properties()->count(),
                 'comments'         => AssetComments::where('dam_asset_id', $asset->id)->count(),
@@ -932,7 +1014,7 @@ class AssetController extends Controller
                 'message' => trans('dam::app.admin.dam.asset.delete-failed-due-to-attached-resources', [
                     'assets' => $asset->file_name,
                 ]),
-            ], 404);
+            ], 409);
         }
 
         $disk = Directory::getAssetDisk();
@@ -1008,6 +1090,8 @@ class AssetController extends Controller
             if (! empty($deletableIds)) {
                 Asset::whereIn('id', $deletableIds)->delete();
 
+                DashboardStats::invalidate();
+
                 foreach ($deletableIds as $deletedId) {
                     Event::dispatch('dam.asset.delete.after', $deletedId);
                 }
@@ -1018,7 +1102,7 @@ class AssetController extends Controller
                     'message' => trans('dam::app.admin.dam.asset.delete-failed-due-to-attached-resources', [
                         'assets' => implode(', ', $skippedAssetNames),
                     ]),
-                ], 404);
+                ], 409);
             }
 
             return new JsonResponse([
@@ -1033,24 +1117,11 @@ class AssetController extends Controller
         }
     }
 
-    public function massUpdate(MassUpdateRequest $massUpdateRequest): JsonResponse
-    {
-        $data = $massUpdateRequest->all();
-
-        $assetIds = $data['indices'];
-
-        foreach ($assetIds as $assetId) {
-            Event::dispatch('dam.asset.update.before', $assetId);
-
-            Event::dispatch('dam.asset.update.after', $assetId);
-        }
-
-        return new JsonResponse([
-            'message' => trans('dam::app.admin.dam.asset.datagrid.mass-update-success'),
-        ]);
-    }
-
-    public function download(int $id)
+    /**
+     * Sends the asset file. With ?check=1 it only answers 204 once the asset is found and allowed,
+     * so the page can show an error instead of saving it as a file.
+     */
+    public function download(Request $request, int $id)
     {
         $asset = Asset::find($id);
         $disk = Directory::getAssetDisk();
@@ -1060,6 +1131,10 @@ class AssetController extends Controller
         }
 
         abort_unless($this->canActOnAsset($asset), 403, trans('dam::app.admin.permissions.unauthorized'));
+
+        if ($request->boolean('check')) {
+            return response()->noContent();
+        }
 
         if ($disk === Directory::ASSETS_DISK_AWS) {
             try {
@@ -1104,17 +1179,13 @@ class AssetController extends Controller
         return response()->download($zipPath, $baseName.'.zip')->deleteFileAfterSend(true);
     }
 
-    public function customDownload(Request $request, int $id)
+    /**
+     * Sends the asset converted and/or resized as asked. With ?check=1 it only answers 204 once the
+     * asset, the permission and the requested size and format pass, so the page can show an error
+     * instead of saving it as a file.
+     */
+    public function customDownload(CustomDownloadRequest $request, int $id, ImageEditLimits $limits)
     {
-        abort_unless(
-            bouncer()->hasPermission('dam.asset.download'),
-            403,
-            trans('dam::app.admin.permissions.unauthorized')
-        );
-
-        $format = $request->query('format', null);
-        $height = $request->query('height', null);
-        $width = $request->query('width', null);
         $disk = Directory::getAssetDisk();
 
         $asset = Asset::find($id);
@@ -1133,7 +1204,43 @@ class AssetController extends Controller
             ], 403);
         }
 
-        if ($asset->extension === 'svg' && $format) {
+        $format = $request->validated('format') ?: null;
+        $width = filled($request->validated('width')) ? (int) $request->validated('width') : null;
+        $height = filled($request->validated('height')) ? (int) $request->validated('height') : null;
+
+        $convertsSvg = $asset->extension === 'svg' && $format;
+        $processesImage = ! $convertsSvg && $asset->file_type === 'image' && ($format || $height || $width);
+        $extension = $format ?? strtolower((string) $asset->extension);
+        $image = null;
+
+        if ($processesImage) {
+            $driver = new Driver;
+
+            if (! $driver->supports($extension)) {
+                $message = trans('validation.in', ['attribute' => trans('dam::app.admin.dam.asset.edit.custom-download.format')]);
+
+                return $this->customDownloadError($message, ['format' => [$message]]);
+            }
+
+            try {
+                $image = (new ImageManager($driver))->decode(Storage::disk($disk)->get($asset->path));
+            } catch (\Throwable $e) {
+                return $this->customDownloadError(trans('dam::app.admin.dam.asset.edit.image-source-not-readable'));
+            }
+
+            if (($width || $height) && $message = $limits->scaleError($image->size(), $width, $height)) {
+                return $this->customDownloadError($message, array_fill_keys(
+                    array_keys(array_filter(['width' => $width, 'height' => $height])),
+                    [$message],
+                ));
+            }
+        }
+
+        if ($request->boolean('check')) {
+            return response()->noContent();
+        }
+
+        if ($convertsSvg) {
             if (! extension_loaded('imagick')) {
                 return Storage::disk($disk)->download($asset->path, $asset->file_name);
             }
@@ -1147,11 +1254,11 @@ class AssetController extends Controller
                 $imagick->setImageFormat($format);
 
                 $fileName = pathinfo($asset->file_name, PATHINFO_FILENAME).'.'.$format;
-                $tempFilePath = tempnam(sys_get_temp_dir(), 'svg_').'.'.$format;
-                $imagick->writeImage($tempFilePath);
+                $content = $imagick->getImageBlob();
+                $mimeType = $imagick->getImageMimeType();
                 $imagick->clear();
 
-                return response()->download($tempFilePath, $fileName)->deleteFileAfterSend(true);
+                return $this->customDownloadResponse($content, $mimeType, $fileName);
             } catch (\ImagickException $e) {
                 \Log::warning('SVG conversion failed', ['asset_id' => $asset->id, 'error' => $e->getMessage()]);
 
@@ -1159,41 +1266,54 @@ class AssetController extends Controller
             }
         }
 
-        if ($asset->file_type === 'image' && ($format || $height || $width)) {
+        if ($processesImage) {
+            if ($width || $height) {
+                $image->scale($width, $height);
+            }
+
+            $fileName = $format
+                ? pathinfo($asset->file_name, PATHINFO_FILENAME).'.'.$format
+                : $asset->file_name;
+
             try {
-                $disk = Directory::getAssetDisk();
-                $fileContent = Storage::disk($disk)->get($asset->path);
-                $image = (new ImageManager(new Driver))->decode($fileContent);
-
-                if ($width || $height) {
-                    $image->scale($width ? (int) $width : null, $height ? (int) $height : null);
-                }
-
-                if ($format) {
-                    $fileName = pathinfo($asset->file_name, PATHINFO_FILENAME).'.'.strtolower($format);
-                } else {
-                    $fileName = $asset->file_name;
-                }
-
-                $tempFilePath = sys_get_temp_dir().DIRECTORY_SEPARATOR.$fileName;
-                $image->save($tempFilePath);
-
-                return response()->download($tempFilePath, $fileName)->deleteFileAfterSend(true);
-            } catch (\Exception $e) {
+                $encoded = $image->encodeUsingFileExtension($extension);
+            } catch (\Throwable $e) {
                 return response()->json([
                     'message' => trans('dam::app.admin.dam.asset.edit.image-processing-failed', ['message' => $e->getMessage()]),
                 ], 500);
             }
+
+            return $this->customDownloadResponse($encoded->toString(), $encoded->mediaType(), $fileName);
         }
 
         return Storage::disk($disk)->download($asset->path);
+    }
+
+    protected function customDownloadError(string $message, array $errors = []): JsonResponse
+    {
+        return response()->json(['message' => $message, 'errors' => $errors], 422);
+    }
+
+    /**
+     * Sends the converted image from memory, so no temp file is shared between requests.
+     */
+    protected function customDownloadResponse(string $content, string $mimeType, string $fileName): Response
+    {
+        $fileName = str_replace(['/', '\\'], '_', $fileName);
+        $fallback = preg_replace('/[^\x20-\x7e]|%/', '_', Str::ascii($fileName)) ?: 'download';
+
+        return response($content, 200, [
+            'Content-Type'        => $mimeType,
+            'Content-Length'      => strlen($content),
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $fileName, $fallback),
+        ]);
     }
 
     public function rename(Request $request): JsonResponse
     {
         $request->validate([
             'file_name' => 'required|string|max:255|regex:/^(?!\.)[\w .-]+$/',
-            'id'        => 'required|exists:dam_assets,id',
+            'id'        => 'required|integer|exists:dam_assets,id',
         ]);
 
         $id = $request->input('id');
@@ -1214,9 +1334,19 @@ class AssetController extends Controller
         try {
             $name = $request->input('file_name');
             $oldPath = $asset->path;
-            $newPath = str_replace($asset->file_name, $name, $oldPath);
+            $parentPath = dirname($oldPath);
+            $newPath = ($parentPath === '.' ? '' : $parentPath.'/').$name;
 
             if ($newPath !== $oldPath) {
+                if (mb_strlen($newPath) > self::ASSET_PATH_MAX_LENGTH) {
+                    $message = trans('dam::app.admin.dam.index.directory.asset-name-too-long', ['max' => self::ASSET_PATH_MAX_LENGTH]);
+
+                    return new JsonResponse([
+                        'message' => $message,
+                        'errors'  => ['file_name' => [$message]],
+                    ], 422);
+                }
+
                 $disk = Directory::getAssetDisk();
                 if (Storage::disk($disk)->exists($newPath)) {
                     return new JsonResponse([
@@ -1243,10 +1373,16 @@ class AssetController extends Controller
                         ]));
                     }
 
-                    $asset->update([
-                        'file_name' => $name,
-                        'path'      => $newPath,
-                    ]);
+                    try {
+                        $asset->update([
+                            'file_name' => $name,
+                            'path'      => $newPath,
+                        ]);
+                    } catch (\Throwable $e) {
+                        Storage::disk($disk)->move($newPath, $oldPath);
+
+                        throw $e;
+                    }
 
                     return new JsonResponse([
                         'data'    => $asset,

@@ -72,7 +72,7 @@ it('synthesizes a manifest whose directories nest under the default Root base', 
 
     expect($lines[0])->toBe('path,directory,file_name');
 
-    $byPath = collect(array_slice($lines, 1))->map(fn ($line) => str_getcsv($line))->keyBy(0);
+    $byPath = collect(array_slice($lines, 1))->map(fn ($line) => str_getcsv($line, escape: '\\'))->keyBy(0);
 
     expect($byPath->has('Marketing/hero.png'))->toBeTrue()
         ->and($byPath['Marketing/hero.png'][1])->toBe('Root/Marketing')
@@ -94,7 +94,7 @@ it('places a root-level media entry directly under the base directory instead of
 
     $byPath = collect(array_filter(explode("\n", trim(Storage::disk('private')->get($prepared->dataFile))), 'strlen'))
         ->slice(1)
-        ->map(fn ($line) => str_getcsv($line))
+        ->map(fn ($line) => str_getcsv($line, escape: '\\'))
         ->keyBy(0);
 
     expect($byPath->has('cat.png'))->toBeTrue()
@@ -115,7 +115,7 @@ it('nests the synthesized directories under the chosen directory from filters', 
 
     $byPath = collect(array_filter(explode("\n", trim(Storage::disk('private')->get($prepared->dataFile))), 'strlen'))
         ->slice(1)
-        ->map(fn ($line) => str_getcsv($line))
+        ->map(fn ($line) => str_getcsv($line, escape: '\\'))
         ->keyBy(0);
 
     expect($byPath['logo.png'][1])->toBe('Root/Marketing')

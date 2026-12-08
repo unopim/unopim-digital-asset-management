@@ -12,6 +12,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Webkul\DAM\Enums\EventType;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\Directory;
 use Webkul\DAM\Traits\ActionRequest as ActionRequestTrait;
@@ -54,6 +55,8 @@ class CopyDirectory implements ShouldQueue
                 $newRoot = Directory::create(['name' => $newName, 'parent_id' => $this->targetId]);
                 $this->deepCopyDirectory($source, $newRoot, 0);
             });
+
+            DashboardStats::invalidate();
 
             $this->completed(EventType::COPY_DIRECTORY->value, $this->userId);
         } catch (\Throwable $e) {

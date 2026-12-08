@@ -13,6 +13,8 @@
     </v-dam-tree-view>
 </div>
 
+@include('dam::components.directory.zip-download-script')
+
 @pushOnce('scripts')
 <script type="text/x-template" id="v-asset-item-template">
     <div
@@ -1074,7 +1076,6 @@
                 selectedEvent: null,
                 directoryCreate: false,
                 directoryParentId: null,
-                copyItem: null,
                 requestType: null,
                 parentItem: null,
                 isLoading: false,
@@ -1692,14 +1693,13 @@
             },
 
             downloadItem(type = 'directory', ) {
-                let downloadLink = '';
                 if (type == 'directory') {
-                    downloadLink = `{{ route('admin.dam.directory.zip_download', ':id') }}`.replace(':id', this.selectedItem.id);
-                } else {
-                    downloadLink = `{{ route('admin.dam.assets.download', ':id') }}`.replace(':id', this.selectedItem.id);
+                    window.damDownloadDirectoryZip(this, this.selectedItem.id);
+
+                    return;
                 }
 
-                window.open(downloadLink, '_self');
+                window.damDownloadAsset(this, this.selectedItem.id);
             },
 
             shareDirectory() {
@@ -1732,29 +1732,6 @@
                             type: 'error',
                             message: error.response.data.message
                         });
-                    });
-            },
-
-            pasteDirectory() {
-                this.copyItem.parent_id = this.selectedItem.id;
-                this.$axios.post("{{ route('admin.dam.directory.copy') }}", this.copyItem)
-                    .then((response) => {
-                        if (!this.selectedItem.children) {
-                            this.selectedItem.children = [];
-                        }
-
-                        this.selectedItem.children.push(response.data.data);
-
-                        this.$emitter.emit('add-flash', {
-                            type: 'success',
-                            message: response.data.message
-                        });
-                    })
-                    .catch(error => {
-                        console.log(error, 'error');
-                        if (error.response.status == 422) {
-                            setErrors(error.response.data.errors);
-                        }
                     });
             },
 

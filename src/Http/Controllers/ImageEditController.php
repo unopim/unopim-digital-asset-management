@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Intervention\Image\Direction;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\Encoders\AvifEncoder;
@@ -19,35 +20,27 @@ use Intervention\Image\Image;
 use Intervention\Image\ImageManager;
 use Laravel\Ai\Files\Image as AiImage;
 use Laravel\Ai\Image as AiImageFacade;
+use Webkul\DAM\Http\Requests\ImageResizeRequest;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\Directory;
+use Webkul\DAM\Services\ImageEditLimits;
 use Webkul\DAM\Traits\AssetAccessControl;
 use Webkul\MagicAI\Enums\AiProvider;
 use Webkul\MagicAI\Models\MagicAIPlatform;
 use Webkul\MagicAI\Repository\MagicAIPlatformRepository;
+use Webkul\MagicAI\Services\AIModel;
 use Webkul\Webhook\Validators\SafeWebhookUrl;
 
 class ImageEditController
 {
     use AssetAccessControl;
 
-    public function resize(Request $request, int $id): JsonResponse
+    public function resize(ImageResizeRequest $request, int $id, ImageEditLimits $limits): JsonResponse
     {
-        abort_unless(bouncer()->hasPermission('dam.asset.edit'), 403, trans('dam::app.admin.permissions.unauthorized'));
-
         $this->damAuthorizeAsset($id);
         $asset = Asset::findOrFail($id);
 
-        $validated = $request->validate([
-            'width'      => 'nullable|integer|min:1|max:50000',
-            'height'     => 'nullable|integer|min:1|max:50000',
-            'crop_x'     => 'nullable|integer|min:0',
-            'crop_y'     => 'nullable|integer|min:0',
-            'crop_w'     => 'nullable|integer|min:1|max:50000',
-            'crop_h'     => 'nullable|integer|min:1|max:50000',
-            'img_nat_w'  => 'nullable|integer|min:1',
-            'img_nat_h'  => 'nullable|integer|min:1',
-        ]);
+        $validated = $request->validated();
 
         $hasCrop = ! empty($validated['crop_w']) && ! empty($validated['crop_h']);
         $hasResize = ! empty($validated['width']) || ! empty($validated['height']);
@@ -85,16 +78,43 @@ class ImageEditController
         }
 
         if ($hasResize) {
-            $image->scale(
-                width: $validated['width'] ?? null,
-                height: $validated['height'] ?? null,
-            );
+            $this->assertResizeWithinLimits($image, $validated['width'] ?? null, $validated['height'] ?? null, $limits);
+
+            try {
+                $image->scale(
+                    width: $validated['width'] ?? null,
+                    height: $validated['height'] ?? null,
+                );
+            } catch (\Throwable $e) {
+                Log::warning('DAM image-edit resize failed: '.$e->getMessage(), ['asset' => $asset->id]);
+
+                return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.error-operation')], 422);
+            }
         }
 
-        Storage::disk($disk)->put($asset->path, $this->encode($image, $asset->extension));
-        $this->clearCache($asset->path, $disk);
+        $this->storeEditedImage($asset, $disk, $this->encode($image, $asset->extension));
 
         return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.success-updated')]);
+    }
+
+    /**
+     * Rejects a resize whose aspect-preserving result would exceed the configured side or pixel limit,
+     * or the memory PHP has left, before the driver allocates it.
+     *
+     * @throws ValidationException
+     */
+    private function assertResizeWithinLimits(Image $image, ?int $width, ?int $height, ImageEditLimits $limits): void
+    {
+        $message = $limits->scaleError($image->size(), $width, $height);
+
+        if ($message === null) {
+            return;
+        }
+
+        throw ValidationException::withMessages(array_fill_keys(
+            array_keys(array_filter(['width' => $width, 'height' => $height])),
+            $message,
+        ));
     }
 
     public function adjust(Request $request, int $id): JsonResponse
@@ -131,8 +151,7 @@ class ImageEditController
             $image->blur((int) $validated['blur']);
         }
 
-        Storage::disk($disk)->put($asset->path, $this->encode($image, $asset->extension));
-        $this->clearCache($asset->path, $disk);
+        $this->storeEditedImage($asset, $disk, $this->encode($image, $asset->extension));
 
         return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.success-adjusted')]);
     }
@@ -167,8 +186,7 @@ class ImageEditController
             $image->invert();
         }
 
-        Storage::disk($disk)->put($asset->path, $this->encode($image, $asset->extension));
-        $this->clearCache($asset->path, $disk);
+        $this->storeEditedImage($asset, $disk, $this->encode($image, $asset->extension));
 
         return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.success-updated')]);
     }
@@ -204,8 +222,7 @@ class ImageEditController
             $image->flip(Direction::VERTICAL);
         }
 
-        Storage::disk($disk)->put($asset->path, $this->encode($image, $asset->extension));
-        $this->clearCache($asset->path, $disk);
+        $this->storeEditedImage($asset, $disk, $this->encode($image, $asset->extension));
 
         return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.success-transformed')]);
     }
@@ -238,7 +255,7 @@ class ImageEditController
             'model'       => 'required|string',
         ]);
 
-        [$platform, $aiProvider, $error] = $this->resolveImagePlatform($validated['platform_id']);
+        [$platform, $aiProvider, $error] = $this->resolveImagePlatform($validated['platform_id'], $validated['model']);
         if ($error) {
             return response()->json(['message' => $error], 422);
         }
@@ -262,7 +279,7 @@ class ImageEditController
             'model'       => 'required|string',
         ]);
 
-        [$platform, $aiProvider, $error] = $this->resolveImagePlatform($validated['platform_id']);
+        [$platform, $aiProvider, $error] = $this->resolveImagePlatform($validated['platform_id'], $validated['model']);
         if ($error) {
             return response()->json(['message' => $error], 422);
         }
@@ -287,7 +304,7 @@ class ImageEditController
             'model'       => 'required|string',
         ]);
 
-        [$platform, $aiProvider, $error] = $this->resolveImagePlatform($validated['platform_id']);
+        [$platform, $aiProvider, $error] = $this->resolveImagePlatform($validated['platform_id'], $validated['model']);
         if ($error) {
             return response()->json(['message' => $error], 422);
         }
@@ -336,8 +353,7 @@ class ImageEditController
             $pngData = ob_get_clean();
             imagedestroy($gd);
 
-            Storage::disk($disk)->put($asset->path, $pngData);
-            $this->clearCache($asset->path, $disk);
+            $this->storeEditedImage($asset, $disk, $pngData);
 
             return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.success-updated')]);
         } catch (\Throwable $e) {
@@ -547,13 +563,64 @@ class ImageEditController
         }
     }
 
-    private function resolveImagePlatform(int $platformId): array
+    public function platforms(): JsonResponse
+    {
+        abort_unless(bouncer()->hasPermission('dam.asset.edit'), 403, trans('dam::app.admin.permissions.unauthorized'));
+
+        return response()->json(['platforms' => $this->imageEditPlatforms()]);
+    }
+
+    /**
+     * Image-capable active platforms with their editable models; platforms left with none are dropped.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function imageEditPlatforms(): array
+    {
+        return collect(resolve(MagicAIPlatformRepository::class)->getActivePlatformOptions())
+            ->filter(fn (array $platform): bool => (bool) AiProvider::tryFrom($platform['provider'])?->supportsImages())
+            ->map(fn (array $platform): array => [...$platform, 'models' => $this->imageEditModels($platform['models'], $platform['id'])])
+            ->filter(fn (array $platform): bool => $platform['models'] !== [])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Core's image models that can edit an attached image; core falls back to every model, chat ones included, when none look like image models.
+     *
+     * @param  array<int, string>  $models
+     * @return list<string>
+     */
+    private function imageEditModels(array $models, int $platformId): array
+    {
+        $editable = (array) config('dam.image_edit.edit_model_patterns', []);
+        $generationOnly = (array) config('dam.image_edit.generation_only_model_patterns', []);
+
+        return array_values(array_filter(
+            AIModel::filterImageModels($models, $platformId),
+            fn (string $model): bool => $this->matchesAny($editable, $model) && ! $this->matchesAny($generationOnly, $model),
+        ));
+    }
+
+    /**
+     * @param  array<int, string>  $patterns
+     */
+    private function matchesAny(array $patterns, string $model): bool
+    {
+        return array_any($patterns, fn (string $pattern): bool => preg_match($pattern, $model) === 1);
+    }
+
+    private function resolveImagePlatform(int $platformId, string $model): array
     {
         $platform = app(MagicAIPlatformRepository::class)->findOrFail($platformId);
         $aiProvider = AiProvider::from($platform->provider);
 
         if (! $aiProvider->supportsImages()) {
             return [$platform, $aiProvider, trans('dam::app.admin.dam.asset.edit.image-editor.error-provider-no-images')];
+        }
+
+        if (! in_array($model, $this->imageEditModels($platform->model_list, $platform->id), true)) {
+            return [$platform, $aiProvider, trans('dam::app.admin.dam.asset.edit.image-editor.error-model-no-images')];
         }
 
         return [$platform, $aiProvider, null];
@@ -569,7 +636,6 @@ class ImageEditController
     ): JsonResponse {
         $this->configureAiProvider($aiProvider, $platform);
 
-        $resolvedModel = $this->resolveImageModel($platform, $model);
         $assetTemp = $this->writeTempAsset($asset);
         $allTemps = array_merge([$assetTemp], $extraTempFiles);
 
@@ -591,7 +657,7 @@ class ImageEditController
                 ->attachments($attachments)
                 ->size($apiSize)
                 ->quality('high')
-                ->generate($aiProvider->toLab(), $resolvedModel);
+                ->generate($aiProvider->toLab(), $model);
         } finally {
             foreach ($allTemps as $tmp) {
                 @unlink($tmp);
@@ -610,58 +676,12 @@ class ImageEditController
         }
 
         $disk = Directory::getAssetDisk();
-        Storage::disk($disk)->put($asset->path, $this->encode($resultImage, $asset->extension));
-        $this->clearCache($asset->path, $disk);
+        $this->storeEditedImage($asset, $disk, $this->encode($resultImage, $asset->extension));
 
         return response()->json(['message' => trans('dam::app.admin.dam.asset.edit.image-editor.success-updated')]);
     }
 
-    private function resolveImageModel(MagicAIPlatform $platform, string $requestedModel): string
-    {
-        $provider = $platform->provider;
-
-        $patterns = match ($provider) {
-            'openai' => ['gpt-image'],
-            'gemini' => ['gemini-2', 'imagen'],
-            'xai'    => ['grok'],
-            default  => [],
-        };
-
-        foreach ($patterns as $pattern) {
-            if (stripos($requestedModel, $pattern) !== false) {
-                return $requestedModel;
-            }
-        }
-
-        $knownModels = match ($provider) {
-            'openai' => ['gpt-image-1', 'gpt-image-1-mini', 'gpt-image-1.5'],
-            'gemini' => ['gemini-2.0-flash-preview-image-generation', 'gemini-2.5-flash-image'],
-            'xai'    => ['grok-2-image'],
-            default  => [],
-        };
-
-        foreach ($knownModels as $known) {
-            if (in_array($known, $platform->model_list ?? [], true)) {
-                return $known;
-            }
-        }
-
-        foreach ($platform->model_list ?? [] as $model) {
-            foreach ($patterns as $pattern) {
-                if (stripos($model, $pattern) !== false) {
-                    return $model;
-                }
-            }
-        }
-
-        return match ($provider) {
-            'openai' => 'gpt-image-1',
-            'gemini' => 'gemini-2.0-flash-preview-image-generation',
-            'xai'    => 'grok-2-image',
-            default  => $requestedModel,
-        };
-    }
-
+    /** Re-validates api_url/extras.* URLs from the persisted row (SSRF defense-in-depth); bad values are dropped, not applied. */
     private function configureAiProvider(AiProvider $aiProvider, MagicAIPlatform $platform): void
     {
         $configKey = $aiProvider->configKey();
@@ -698,6 +718,19 @@ class ImageEditController
         file_put_contents($temp, $data);
 
         return $temp;
+    }
+
+    /**
+     * Overwrites the asset file with the edited image and records its new size,
+     * so file_size (and the dashboard's Storage Used) matches the file on disk.
+     */
+    private function storeEditedImage(Asset $asset, string $disk, string $contents): void
+    {
+        Storage::disk($disk)->put($asset->path, $contents);
+        $this->clearCache($asset->path, $disk);
+
+        $asset->file_size = strlen($contents);
+        $asset->save();
     }
 
     private function clearCache(string $path, string $disk): void

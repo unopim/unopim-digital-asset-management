@@ -12,6 +12,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Webkul\DAM\Enums\EventType;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\Directory;
 use Webkul\DAM\Traits\ActionRequest as ActionRequestTrait;
@@ -175,6 +176,8 @@ class MassCopy implements ShouldQueue
                 $newRootStoragePath = $targetDirPath.'/'.$newName;
                 $this->deepCopy($source, $newRoot, $newRootStoragePath, 0);
             }
+
+            DashboardStats::invalidate();
 
             $this->completed(EventType::MASS_COPY->value, $this->userId);
             $this->clearProgress(EventType::MASS_COPY->value, $this->userId);

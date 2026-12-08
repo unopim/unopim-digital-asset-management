@@ -1,9 +1,28 @@
+@php
+    $imageEditLimits = app(\Webkul\DAM\Services\ImageEditLimits::class);
+    $cropWidthLabel = trans('dam::app.admin.dam.asset.edit.image-editor.width-px');
+    $cropHeightLabel = trans('dam::app.admin.dam.asset.edit.image-editor.height-px');
+    $imageEditLimitsForCrop = [
+        'maxDimension'  => $imageEditLimits->maxDimension(),
+        'maxMegapixels' => $imageEditLimits->maxMegapixels(),
+        'maxPixels'     => $imageEditLimits->maxPixels(),
+        'messages'      => [
+            'widthInteger'  => trans('validation.integer', ['attribute' => $cropWidthLabel]),
+            'heightInteger' => trans('validation.integer', ['attribute' => $cropHeightLabel]),
+            'widthBetween'  => trans('validation.between.numeric', ['attribute' => $cropWidthLabel, 'min' => 1, 'max' => $imageEditLimits->maxDimension()]),
+            'heightBetween' => trans('validation.between.numeric', ['attribute' => $cropHeightLabel, 'min' => 1, 'max' => $imageEditLimits->maxDimension()]),
+            'tooLarge'      => trans('dam::app.admin.dam.asset.edit.image-editor.error-resize-too-large'),
+        ],
+    ];
+@endphp
 <script type="module">
 window._damImageViewer = {
 
     data: {
         cropWidth:  null,
         cropHeight: null,
+
+        imageEditLimits: @json($imageEditLimitsForCrop),
 
         cropBox:        { x: 0, y: 0, w: 0, h: 0 },
         cropHandle:     null,
@@ -95,17 +114,56 @@ window._damImageViewer = {
         cropPixelH() {
             return this.cropImgH ? Math.round(this.cropBox.h * this.cropNatH / this.cropImgH) : 0;
         },
+        cropScaleError() {
+            const limits = this.imageEditLimits;
+            const fields = [
+                [this.cropWidth, limits.messages.widthInteger, limits.messages.widthBetween],
+                [this.cropHeight, limits.messages.heightInteger, limits.messages.heightBetween],
+            ];
+
+            for (const [value, integerMessage, betweenMessage] of fields) {
+                if (value === null || value === '') continue;
+                if (!Number.isInteger(value)) return integerMessage;
+                if (value < 1 || value > limits.maxDimension) return betweenMessage;
+            }
+
+            const targetW = this.cropWidth || null;
+            const targetH = this.cropHeight || null;
+            const srcW = this.cropPixelW;
+            const srcH = this.cropPixelH;
+
+            if ((!targetW && !targetH) || !srcW || !srcH) return null;
+
+            const ratio = srcW / srcH;
+            const proportionalW = targetH ? Math.max(1, Math.round(targetH * ratio)) : srcW;
+            const proportionalH = targetW ? Math.max(1, Math.round(targetW / ratio)) : srcH;
+
+            let outW, outH;
+            if (targetW && targetH) {
+                outW = Math.min(proportionalW, targetW);
+                outH = Math.min(proportionalH, targetH);
+            } else if (targetW) {
+                outW = targetW;
+                outH = proportionalH;
+            } else {
+                outW = proportionalW;
+                outH = targetH;
+            }
+
+            if (outW > limits.maxDimension || outH > limits.maxDimension || outW * outH > limits.maxPixels) {
+                return limits.messages.tooLarge
+                    .replace(':width', outW)
+                    .replace(':height', outH)
+                    .replace(':max', limits.maxDimension)
+                    .replace(':megapixel', limits.maxMegapixels);
+            }
+
+            return null;
+        },
         bgCurrentPlatformModels() {
             const p = this.bgPlatforms.find(p => p.id === this.bgSelectedPlatformId);
-            if (!p) return [];
-            const imagePatterns = {
-                openai: ['gpt-image'],
-                gemini: ['gemini-2', 'imagen'],
-                xai:    ['grok'],
-            };
-            const patterns = imagePatterns[p.provider] || [];
-            if (!patterns.length) return p.models || [];
-            return (p.models || []).filter(m => patterns.some(pat => m.toLowerCase().includes(pat)));
+
+            return p ? (p.models || []) : [];
         },
         editPreviewFilter() {
             const parts = [];
@@ -345,9 +403,8 @@ window._damImageViewer = {
         async loadBgPlatforms() {
             if (this.bgPlatforms.length) return;
             try {
-                const { data } = await window.axios.get('{{ Route::has('admin.magic_ai.platforms') ? route('admin.magic_ai.platforms') : route('admin.dam.configuration.image-platforms') }}');
-                const imagePlatforms = (data.platforms || []).filter(p => ['openai', 'gemini', 'xai'].includes(p.provider));
-                this.bgPlatforms = imagePlatforms;
+                const { data } = await window.axios.get('{{ route('admin.dam.assets.image_edit.platforms') }}');
+                this.bgPlatforms = data.platforms || [];
                 if (!this.bgPlatforms.length) {
                     this.bgPlatformError = @json(trans('dam::app.admin.dam.asset.edit.image-editor.error-no-image-platform'));
                     return;
@@ -365,6 +422,11 @@ window._damImageViewer = {
             }
         },
 
+        selectBgSubTab(tab) {
+            this.bgSubTab = tab;
+            if (this.editTool === 'edit-bg' && tab !== 'color') this.loadBgPlatforms();
+        },
+
         onBgPlatformChange() {
             this.bgSelectedModel = this.bgCurrentPlatformModels[0] || null;
             this.bgPlatformError = this.bgSelectedModel
@@ -374,6 +436,12 @@ window._damImageViewer = {
 
         async applyEdit() {
             if (!this.editTool || this.editApplying) return;
+
+            if (this.editTool === 'crop' && this.cropScaleError) {
+                this.editError = this.cropScaleError;
+                return;
+            }
+
             this.editApplying = true;
             this.editError    = null;
 

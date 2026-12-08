@@ -5,6 +5,7 @@ namespace Webkul\DAM\DataGrids\Catalog;
 use Webkul\Admin\DataGrids\Catalog\ProductDataGrid as BaseProductDataGrid;
 use Webkul\DAM\Helpers\AssetHelper;
 use Webkul\DAM\Repositories\AssetRepository;
+use Webkul\DAM\Support\AssetIds;
 
 class ProductDataGrid extends BaseProductDataGrid
 {
@@ -27,11 +28,9 @@ class ProductDataGrid extends BaseProductDataGrid
                 return '';
             }
 
-            $ids = is_array($value) ? $value : explode(',', (string) $value);
+            $firstId = AssetIds::parse($value)[0] ?? null;
 
-            $firstId = trim((string) ($ids[0] ?? ''));
-
-            if ($firstId === '') {
+            if ($firstId === null) {
                 return '';
             }
 

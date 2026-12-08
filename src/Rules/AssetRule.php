@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Webkul\Attribute\Contracts\Attribute;
 use Webkul\DAM\Repositories\AssetRepository;
 use Webkul\DAM\Services\DirectoryPermissionService;
+use Webkul\DAM\Support\AssetIds;
 use Webkul\DAM\Traits\CollectsAssetIds;
 use Webkul\Product\Repositories\ProductRepository;
 
@@ -19,20 +20,24 @@ class AssetRule implements ValidationRule
         protected ?int $productId = null,
     ) {}
 
+    /**
+     * Already-stored ids are accepted; unknown and inaccessible ids share one message so restricted assets cannot be probed.
+     */
     public function validate(string $attribute, mixed $value, \Closure $fail): void
     {
-        $value = array_filter(is_array($value)
-            ? $value
-            : array_map(trim(...), explode(',', (string) $value)));
+        if (! AssetIds::isWellFormed($value)) {
+            $fail(trans('dam::app.admin.validation.asset.invalid-format'));
 
-        if ($this->productAttribute->is_required && $value === []) {
+            return;
+        }
+
+        $ids = AssetIds::parse($value);
+
+        if ($this->productAttribute->is_required && $ids === []) {
             $fail(trans('dam::app.admin.validation.asset.required'));
         }
 
-        $newIds = array_diff(
-            array_map(fn (mixed $id): string => trim((string) $id), $value),
-            $this->storedAssetIds(),
-        );
+        $newIds = array_values(array_diff($ids, $this->storedAssetIds()));
 
         if ($newIds === []) {
             return;
@@ -44,16 +49,10 @@ class AssetRule implements ValidationRule
     }
 
     /**
-     * @param  string[]  $ids
+     * @param  list<int>  $ids
      */
     protected function allReferenceAccessibleAssets(array $ids): bool
     {
-        if (array_any($ids, fn (string $id): bool => ! ctype_digit($id))) {
-            return false;
-        }
-
-        $ids = array_values(array_unique(array_map(intval(...), $ids)));
-
         if (resolve(AssetRepository::class)->findWhereIn('id', $ids)->count() !== count($ids)) {
             return false;
         }
@@ -78,7 +77,7 @@ class AssetRule implements ValidationRule
     }
 
     /**
-     * @return string[]
+     * @return list<int>
      */
     protected function storedAssetIds(): array
     {
@@ -88,6 +87,6 @@ class AssetRule implements ValidationRule
 
         $values = (array) (resolve(ProductRepository::class)->find($this->productId)?->values ?? []);
 
-        return array_map(strval(...), $this->collectAssetIdsAcrossScopes($values, $this->productAttribute->code));
+        return $this->collectAssetIdsAcrossScopes($values, $this->productAttribute->code);
     }
 }
