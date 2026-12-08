@@ -19,9 +19,16 @@ class Category
 
     /**
      * Reads every locale, not just the requested one: syncing one locale prunes the field's mappings to that value, unlinking assets other locales still hold.
+     * Reloads the category because the PATCH API dispatches an unsaved model whose additional_data is a JSON string.
      */
     public function afterUpdateOrCreate($category)
     {
+        $category = $category->fresh();
+
+        if (! $category) {
+            return;
+        }
+
         $activeAssetFields = $this->categoryFieldRepository->findWhere(['status' => 1, 'type' => 'asset']);
 
         $additionalData = (array) $category->additional_data;

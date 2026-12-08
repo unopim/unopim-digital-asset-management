@@ -159,3 +159,42 @@ it('never sends a non-integer id to the asset query when stored data is malforme
         ->and(collect($bindings)->every(fn ($binding) => is_int($binding)))->toBeTrue()
         ->and(categoryAssetLinks($category, $this->fieldCode))->toBe([$this->assetA->id]);
 });
+
+it('keeps the asset linked when a patch updates the category without removing the asset', function (Closure $common) {
+    $category = Category::factory()->create();
+
+    putCategoryAssetValue($this, $category, (string) $this->assetA->id)->assertOk();
+
+    $this->withHeaders($this->headers)
+        ->patchJson(route('admin.api.categories.patch', $category->code), [
+            'additional_data' => [
+                ...$common($this),
+                'locale_specific' => ['en_US' => ['name' => 'QA new']],
+            ],
+        ])
+        ->assertOk();
+
+    expect($category->fresh()->additional_data['locale_specific']['en_US']['name'])->toBe('QA new')
+        ->and(categoryAssetLinks($category, $this->fieldCode))->toBe([$this->assetA->id])
+        ->and($this->assetA->resources()->exists())->toBeTrue();
+})->with([
+    'asset field not sent'  => [fn () => []],
+    'same asset sent again' => [fn ($t) => ['common' => [$t->fieldCode => (string) $t->assetA->id]]],
+]);
+
+it('links the new asset and unlinks the old one when a patch changes the asset', function () {
+    $category = Category::factory()->create();
+
+    putCategoryAssetValue($this, $category, (string) $this->assetA->id)->assertOk();
+
+    $this->withHeaders($this->headers)
+        ->patchJson(route('admin.api.categories.patch', $category->code), [
+            'additional_data' => [
+                'common'          => [$this->fieldCode => (string) $this->assetB->id],
+                'locale_specific' => ['en_US' => ['name' => 'QA']],
+            ],
+        ])
+        ->assertOk();
+
+    expect(categoryAssetLinks($category, $this->fieldCode))->toBe([$this->assetB->id]);
+});
