@@ -223,17 +223,26 @@ class DirectoryRepository extends Repository
         $applyFilter = ! $service->bypass();
         $allowedIds = $applyFilter ? $service->viewableIds() : null;
 
+        $assetRelations = [
+            'assets' => fn ($assets) => $applyFilter
+                ? $assets->whereIn('dam_asset_directory.directory_id', $service->directlyGrantedIds())
+                : $assets,
+            'assets.directories',
+        ];
+
         if ($id !== null) {
             if ($applyFilter && ! in_array((int) $id, $allowedIds, true)) {
                 return null;
             }
 
-            return $this->model->with(['assets', 'assets.directories', 'children'])
+            return $this->model->with([...$assetRelations, 'children' => fn ($children) => $applyFilter
+                ? $children->whereIn('id', $allowedIds)
+                : $children])
                 ->where('id', $id)
                 ->first();
         }
 
-        $query = $this->model->with(['assets', 'assets.directories']);
+        $query = $this->model->with($assetRelations);
 
         if ($applyFilter) {
             $query->whereIn('id', $allowedIds);

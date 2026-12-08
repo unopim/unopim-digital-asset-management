@@ -723,6 +723,7 @@ return [
         'permissions' => [
             'title'                 => 'DAM-hakemiston käyttöoikeudet',
             'tab-subtitle'          => 'Hakemistot, joihin tällä roolilla on pääsy.',
+            'api-key-subtitle'      => 'Hakemistot, joihin tällä API-avaimella on pääsy.',
             'no-actions'            => 'Vain katselu. Avaa alikansio, johon sinulla on käyttöoikeus.',
             'unauthorized'          => 'Sinulla ei ole oikeutta hallita DAM-hakemiston käyttöoikeuksia.',
             'all-directories'       => 'Kaikki hakemistot — myönnä pääsy kaikkiin hakemistoihin nyt ja tulevaisuudessa',

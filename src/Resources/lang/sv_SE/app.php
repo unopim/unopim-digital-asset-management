@@ -723,6 +723,7 @@ return [
         'permissions' => [
             'title'                 => 'DAM-mappbehörigheter',
             'tab-subtitle'          => 'Kataloger som denna roll har åtkomst till.',
+            'api-key-subtitle'      => 'Kataloger som denna API-nyckel har åtkomst till.',
             'no-actions'            => 'Endast visning. Öppna en undermapp som du har tillgång till.',
             'unauthorized'          => 'Du har inte behörighet att hantera DAM-mappbehörigheter.',
             'all-directories'       => 'Alla kataloger — ge åtkomst till alla kataloger nu och i framtiden',

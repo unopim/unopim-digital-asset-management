@@ -8,6 +8,7 @@ final class DamTables
 {
     public const ALL = [
         'dam_action_request',
+        'dam_api_key_settings',
         'dam_asset_comments',
         'dam_asset_directory',
         'dam_asset_properties',
@@ -16,6 +17,7 @@ final class DamTables
         'dam_asset_tag',
         'dam_configuration',
         'dam_directories',
+        'dam_directory_api_key',
         'dam_directory_role',
         'dam_explorer_bookmarks',
         'dam_role_settings',

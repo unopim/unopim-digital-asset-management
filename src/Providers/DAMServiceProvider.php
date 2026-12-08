@@ -44,6 +44,7 @@ use Webkul\DAM\Integrations\Pim\PimProductResolver;
 use Webkul\DAM\Integrations\Standalone\NullCategoryResolver;
 use Webkul\DAM\Integrations\Standalone\NullProductResolver;
 use Webkul\DAM\Models\DamConfiguration;
+use Webkul\DAM\Repositories\DirectoryApiKeyPermissionRepository;
 use Webkul\DAM\Repositories\DirectoryRolePermissionRepository;
 use Webkul\DAM\Services\AssetAutoTaggingService;
 use Webkul\DAM\Services\AssetWebhookDispatcher;
@@ -191,8 +192,9 @@ class DAMServiceProvider extends ServiceProvider
         });
 
         view()->composer('dam::admin.roles.dam-permissions-tab', function ($view) {
+            $isApiKey = request()->routeIs('admin.configuration.integrations.*');
             $roleId = request()->route('id');
-            $role = $roleId ? Role::find($roleId) : null;
+            $role = $roleId && ! $isApiKey ? Role::find($roleId) : null;
 
             $settings = $role
                 ? DB::table('dam_role_settings')->where('role_id', $role->id)->first()
@@ -203,12 +205,26 @@ class DAMServiceProvider extends ServiceProvider
                 : [];
             $inheritChildren = (bool) ($settings?->inherit_children ?? false);
 
+            $allDirectories = (bool) ($settings?->all_directories ?? false);
+
             $damEnabled = true;
+
+            if ($isApiKey) {
+                $apiKeyRepository = app(DirectoryApiKeyPermissionRepository::class);
+
+                $apiKeySettings = $apiKeyRepository->getSettings((int) $roleId);
+                $grantedIds = $apiKeyRepository->getGrantedIds((int) $roleId);
+                $allDirectories = $apiKeySettings['all_directories'];
+                $inheritChildren = $apiKeySettings['inherit_children'];
+
+                $damEnabled = bouncer()->hasPermission('dam.directory');
+            }
 
             $view->with([
                 'role'                       => $role,
+                'isApiKey'                   => $isApiKey,
                 'grantedIds'                 => $grantedIds,
-                'allDirectories'             => (bool) ($settings?->all_directories ?? false),
+                'allDirectories'             => $allDirectories,
                 'inheritChildren'            => $inheritChildren,
                 'damEnabled'                 => $damEnabled,
                 'routeDirectory'             => route('admin.dam.directory.index'),

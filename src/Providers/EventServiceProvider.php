@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Helpers\Importers\Asset\Importer as AssetImporter;
+use Webkul\DAM\Listeners\ApiKey;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\AssetResourceMapping;
 use Webkul\DAM\Models\Directory;
@@ -178,6 +179,13 @@ class EventServiceProvider extends ServiceProvider
             $viewRenderEventManager->addTemplate('dam::admin.roles.dam-permissions-tab');
         });
 
+        Event::listen([
+            'unopim.admin.configuration.integrations.create.card.access_control.after',
+            'unopim.admin.configuration.integrations.edit.card.access-control.after',
+        ], static function (ViewRenderEventManager $viewRenderEventManager) {
+            $viewRenderEventManager->addTemplate('dam::admin.roles.dam-permissions-tab');
+        });
+
         Event::listen('unopim.admin.settings.data_transfer.exports.create.card.scope.after', static function (ViewRenderEventManager $viewRenderEventManager) {
             $viewRenderEventManager->addTemplate('dam::data-transfer.exports.asset-filters');
         });
@@ -265,5 +273,8 @@ class EventServiceProvider extends ServiceProvider
 
         Event::listen('user.role.update.after', $syncDirectoryGrants);
         Event::listen('user.role.create.after', $syncDirectoryGrants);
+
+        Event::listen('user.api_integration.create.after', [ApiKey::class, 'syncDirectories']);
+        Event::listen('user.api_integration.update.after', [ApiKey::class, 'syncDirectories']);
     }
 }

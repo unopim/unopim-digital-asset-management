@@ -723,6 +723,7 @@ return [
         'permissions' => [
             'title'                 => 'DAMディレクトリ権限',
             'tab-subtitle'          => 'このロールがアクセスできるディレクトリ。',
+            'api-key-subtitle'      => 'このAPIキーがアクセスできるディレクトリ。',
             'no-actions'            => '閲覧のみ。アクセスできるサブフォルダーを開いてください。',
             'unauthorized'          => 'DAMディレクトリの権限を管理する権限がありません。',
             'all-directories'       => 'すべてのディレクトリ — 現在および将来のすべてのディレクトリへのアクセスを許可',

@@ -723,6 +723,7 @@ return [
         'permissions' => [
             'title'                 => 'DAM Directory Permissions',
             'tab-subtitle'          => 'Directories this role can access.',
+            'api-key-subtitle'      => 'Directories this API key can access.',
             'no-actions'            => 'View only. Open a subfolder you have access to.',
             'unauthorized'          => 'You are not allowed to manage DAM directory permissions.',
             'all-directories'       => 'All Directories — grant access to every directory now and in the future',

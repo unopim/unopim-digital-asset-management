@@ -723,6 +723,7 @@ return [
         'permissions' => [
             'title'                 => 'Permisiuni director DAM',
             'tab-subtitle'          => 'Directoarele la care acest rol poate accesa.',
+            'api-key-subtitle'      => 'Directoarele pe care această cheie API le poate accesa.',
             'no-actions'            => 'Doar vizualizare. Deschide un subdosar la care ai acces.',
             'unauthorized'          => 'Nu aveți permisiunea de a gestiona permisiunile directorului DAM.',
             'all-directories'       => 'Toate directoarele — acordați acces la toate directoarele acum și în viitor',

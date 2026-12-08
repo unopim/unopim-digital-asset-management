@@ -723,6 +723,7 @@ return [
         'permissions' => [
             'title'                 => 'DAM Dizin İzinleri',
             'tab-subtitle'          => 'Bu rolün erişebileceği dizinler.',
+            'api-key-subtitle'      => 'Bu API anahtarının erişebileceği dizinler.',
             'no-actions'            => 'Yalnızca görüntüleme. Erişiminiz olan bir alt klasörü açın.',
             'unauthorized'          => 'DAM dizin izinlerini yönetme yetkiniz yok.',
             'all-directories'       => 'Tüm Dizinler — şimdi ve gelecekte tüm dizinlere erişim ver',

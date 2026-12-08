@@ -6,6 +6,8 @@
 
 * **Asset Import & Export** - Added queued import and export jobs for DAM assets, so asset data can be bulk exported to and imported from CSV/XLSX files and tracked from the core Job Tracker page.
 
+* **Folder permissions for API keys** — An API key can now be limited to specific DAM folders on its Integrations screen, with "all directories" and "inherit sub-directories" options. The folders of the key and of its owner's role both apply, so a key never reaches more than its owner. Existing keys keep access to all folders until they are limited.
+
 * **AI tagging for existing assets via the API** — Added `POST /api/v1/rest/tags/ai` to queue AI tagging for existing image assets, and `GET /api/v1/rest/assets/{id}/tags` to read an asset's tags along with whether AI tagging is still pending. Each endpoint has its own API key scope (`api.dam.tags.ai-tag`, `api.dam.assets.tags`).
 
 * **AI tagging for existing assets (admin UI)** — Added a **Generate AI Tags** button on the asset edit page (single asset), plus a datagrid mass action and an explorer-toolbar button to bulk-tag selected images. Available only to admins holding both the asset-update and tag-create permissions.
@@ -38,6 +40,7 @@
 * Asset export now scopes results (and, with media, their binaries) to the user's viewable directories, and the export filter option lists are permission-scoped.
 * Hardened the server-file import source against path traversal.
 * Folder names `.` and `..` are now refused, and storage operations skip paths containing such segments, so renaming or deleting a folder can no longer touch its parent folder's files.
+* Folder trees no longer include the assets and subfolders of a folder that is only visible as the parent of an accessible one, `GET /api/v1/rest/linked-resource/{id}` now checks folder access, and the API refuses to delete a folder containing subfolders the caller cannot access.
 
 ### Bug Fixes
 

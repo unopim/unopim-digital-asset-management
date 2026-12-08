@@ -133,7 +133,7 @@ it('reports a delete row whose asset is linked to another record', function () {
     putBatchPng('used.png');
     runQueuedAssetImport("used.png,Root/QA,used.png,,\n");
     $asset = Asset::where('file_name', 'used.png')->firstOrFail();
-    $asset->resources()->create(['dam_asset_id' => $asset->id, 'related_field' => 'image', 'resource_id' => 1, 'resource_type' => 'product']);
+    $asset->resources()->create(['type' => 'product', 'related_field' => 'image']);
 
     $job = runQueuedAssetImport("used.png,Root/QA,used.png,,\n", Import::ACTION_DELETE);
 
