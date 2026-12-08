@@ -36,6 +36,7 @@ use Webkul\DAM\Traits\SettlesUploadBatch;
 use Webkul\DataTransfer\Contracts\JobTrackBatch as JobTrackBatchContract;
 use Webkul\DataTransfer\Helpers\Import;
 use Webkul\DataTransfer\Helpers\Importers\AbstractImporter;
+use Webkul\DataTransfer\Models\JobTrackProxy;
 use Webkul\DataTransfer\Repositories\JobTrackBatchRepository;
 
 class Importer extends AbstractImporter
@@ -71,6 +72,20 @@ class Importer extends AbstractImporter
     public const ERROR_IMPORT_FAILED = 'import_failed';
 
     public const ERROR_PROPERTIES_INVALID = 'properties_invalid';
+
+    /**
+     * Key under which a batch row carries its row number in the source file.
+     */
+    protected const ROW_NUMBER_KEY = '_row_number';
+
+    protected int $validatingRowNumber = 0;
+
+    /**
+     * Errors raised by the batch being imported: message => row numbers.
+     *
+     * @var array<string, list<int>>
+     */
+    protected array $batchErrors = [];
 
     protected ?string $defaultPropertyLocale = null;
 
@@ -133,6 +148,8 @@ class Importer extends AbstractImporter
 
     public function validateRow(array $rowData, int $rowNumber): bool
     {
+        $this->validatingRowNumber = $rowNumber;
+
         if (isset($this->validatedRows[$rowNumber])) {
             return ! $this->errorHelper->isRowInvalid($rowNumber);
         }
@@ -167,9 +184,9 @@ class Importer extends AbstractImporter
     }
 
     /**
-     * Checks a row's images-directory file while validating, because errors raised later in the
-     * queued batch never reach the job's error count or error report. A row that skips or updates
-     * an existing asset needs no file; remote links are only fetched while importing.
+     * Checks a row's images-directory file while validating, so an unusable file counts towards the
+     * job's error limit before anything is imported. A row that skips or updates an existing asset
+     * needs no file; remote links are only fetched while importing.
      */
     protected function rejectUnusableServerFile(array $rowData, int $rowNumber): bool
     {
@@ -236,6 +253,8 @@ class Importer extends AbstractImporter
     {
         Event::dispatch('data_transfer.imports.batch.import.before', $batch);
 
+        $this->batchErrors = [];
+
         $this->runAsImportUser(function () use ($batch): void {
             if ($batch->jobTrack->action == Import::ACTION_DELETE) {
                 $this->deleteAssets($batch);
@@ -244,18 +263,172 @@ class Importer extends AbstractImporter
             }
         });
 
-        $batch = $this->importBatchRepository->update([
-            'state'   => Import::STATE_PROCESSED,
-            'summary' => [
-                'created' => $this->getCreatedItemsCount(),
-                'updated' => $this->getUpdatedItemsCount(),
-                'deleted' => $this->getDeletedItemsCount(),
-            ],
-        ], $batch->id);
+        $batch = $this->finishBatch($batch);
 
         Event::dispatch('data_transfer.imports.batch.import.after', $batch);
 
         return true;
+    }
+
+    /**
+     * Marks the batch processed and adds its row errors to the job, which core only does for errors found
+     * while validating. The job is locked first because batches of one import can run at the same time, so
+     * no error is lost and exactly one batch sees that none is left and rebuilds the error report.
+     */
+    protected function finishBatch(JobTrackBatchContract $batch): JobTrackBatchContract
+    {
+        $isLastBatch = false;
+
+        $batch = DB::transaction(function () use ($batch, &$isLastBatch): JobTrackBatchContract {
+            $jobTrack = JobTrackProxy::modelClass()::query()->lockForUpdate()->findOrFail($this->import->id);
+
+            if ($this->batchErrors !== []) {
+                $errorsCount = array_sum(array_map(count(...), $this->batchErrors));
+
+                $jobTrack->update([
+                    'errors'             => $this->mergeBatchErrors($jobTrack->errors ?? []),
+                    'errors_count'       => $jobTrack->errors_count + $errorsCount,
+                    'invalid_rows_count' => $jobTrack->invalid_rows_count + $errorsCount,
+                ]);
+            }
+
+            $batch = $this->importBatchRepository->update([
+                'state'   => Import::STATE_PROCESSED,
+                'summary' => [
+                    'created' => $this->getCreatedItemsCount(),
+                    'updated' => $this->getUpdatedItemsCount(),
+                    'deleted' => $this->getDeletedItemsCount(),
+                ],
+            ], $batch->id);
+
+            $isLastBatch = $jobTrack->batches()->where('state', Import::STATE_PENDING)->doesntExist();
+
+            return $batch;
+        });
+
+        if ($isLastBatch) {
+            $this->rebuildErrorReport();
+        }
+
+        return $batch;
+    }
+
+    /**
+     * Adds the batch's errors to the job's, listing the rows of one message on a single line as core does.
+     *
+     * @param  array<int, string>  $errors
+     * @return array<int, string>
+     */
+    protected function mergeBatchErrors(array $errors): array
+    {
+        $batchErrors = $this->batchErrors;
+
+        foreach ($errors as $index => $error) {
+            [$rowNumbers, $message] = $this->parseRowError($error);
+
+            if ($rowNumbers !== [] && isset($batchErrors[$message])) {
+                $errors[$index] = $this->formatRowError([...$rowNumbers, ...$batchErrors[$message]], $message);
+
+                unset($batchErrors[$message]);
+            }
+        }
+
+        foreach ($batchErrors as $message => $rowNumbers) {
+            $errors[] = $this->formatRowError($rowNumbers, $message);
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param  list<int>  $rowNumbers
+     */
+    protected function formatRowError(array $rowNumbers, string $message): string
+    {
+        sort($rowNumbers);
+
+        return 'Row(s) '.implode(', ', $rowNumbers).': '.$message;
+    }
+
+    /**
+     * Splits an error formatted by core's Import::getFormattedErrors() into its rows and message.
+     *
+     * @return array{0: list<int>, 1: string}
+     */
+    protected function parseRowError(string $error): array
+    {
+        if (! preg_match('/^Row\(s\) (\d+(?:, \d+)*): (.*)$/s', $error, $matches)) {
+            return [[], $error];
+        }
+
+        return [array_map(intval(...), explode(', ', $matches[1])), $matches[2]];
+    }
+
+    /**
+     * Writes the downloadable report again with the errors of every batch. The rows are already imported, so a
+     * report that cannot be written is only logged.
+     */
+    protected function rebuildErrorReport(): void
+    {
+        $jobTrack = JobTrackProxy::modelClass()::query()->findOrFail($this->import->id);
+
+        if (! $jobTrack->errors_count) {
+            return;
+        }
+
+        try {
+            $helper = app(Import::class)->setImport($jobTrack);
+            $source = $helper->getSource();
+
+            if (! $source) {
+                return;
+            }
+
+            foreach ($jobTrack->errors ?? [] as $error) {
+                [$rowNumbers, $message] = $this->parseRowError($error);
+
+                foreach ($rowNumbers as $rowNumber) {
+                    $helper->getErrorHelper()->addError($message, $rowNumber, null, $message);
+                }
+            }
+
+            $helper->getTypeImporter()->setSource($source);
+
+            $previousReport = $jobTrack->error_file_path;
+            $report = $helper->uploadErrorReport();
+
+            if ($report === null) {
+                return;
+            }
+
+            $jobTrack->update(['error_file_path' => $report]);
+
+            if ($previousReport && $previousReport !== $report) {
+                Storage::disk('private')->delete($previousReport);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /**
+     * Also notes the error for the running batch, whose errors core does not save.
+     */
+    protected function skipRow(?int $rowNumber, string $errorCode, ?string $columnName = null, ?string $errorMessage = null): self
+    {
+        if ($rowNumber !== null) {
+            $this->batchErrors[$errorMessage ?? $errorCode][] = $rowNumber;
+        }
+
+        return parent::skipRow($rowNumber, $errorCode, $columnName, $errorMessage);
+    }
+
+    /**
+     * Rows rejected while validating are left out of the batches, so each row keeps its own number.
+     */
+    protected function prepareRowForDb(array $rowData): array
+    {
+        return parent::prepareRowForDb($rowData) + [self::ROW_NUMBER_KEY => $this->validatingRowNumber];
     }
 
     /**
@@ -351,11 +524,10 @@ class Importer extends AbstractImporter
 
         $existingByPath = $this->prefetchExistingAssets($batch->data);
 
-        $rowNumber = 0;
         $skippedCount = 0;
 
-        foreach ($batch->data as $rowData) {
-            $rowNumber++;
+        foreach ($batch->data as $index => $rowData) {
+            $rowNumber = (int) ($rowData[self::ROW_NUMBER_KEY] ?? $index + 1);
 
             $source = trim((string) $rowData['path']);
             $directories = $this->directoryNames($rowData);
@@ -700,10 +872,8 @@ class Importer extends AbstractImporter
 
         $previewDirectories = AssetHelper::previewSizeDirectories($disk);
 
-        $rowNumber = 0;
-
-        foreach ($batch->data as $rowData) {
-            $rowNumber++;
+        foreach ($batch->data as $index => $rowData) {
+            $rowNumber = (int) ($rowData[self::ROW_NUMBER_KEY] ?? $index + 1);
 
             $directories = $this->directoryNames($rowData);
             $fileName = trim((string) ($rowData['file_name'] ?? '')) ?: $this->leafName(trim((string) $rowData['path']));
