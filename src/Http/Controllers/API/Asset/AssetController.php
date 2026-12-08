@@ -676,8 +676,6 @@ class AssetController extends Controller
             'tags'      => 'array',
         ]);
 
-        $asset->update($request->only(['file_name']));
-
         if ($request->has('tags')) {
             $invalidTags = array_diff($request->input('tags'), Tag::pluck('id')->toArray());
 
@@ -687,7 +685,11 @@ class AssetController extends Controller
                     'message' => trans('dam::app.admin.dam.asset.tags.not-found'),
                 ], 400);
             }
+        }
 
+        $asset->update($request->only(['file_name']));
+
+        if ($request->has('tags')) {
             $asset->tags()->sync($request->input('tags'));
 
             DashboardStats::invalidate();

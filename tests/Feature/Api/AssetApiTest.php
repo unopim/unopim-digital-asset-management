@@ -9,6 +9,7 @@ use Webkul\DAM\Jobs\TagAssetWithAi;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\AssetResourceMapping;
 use Webkul\DAM\Models\Directory;
+use Webkul\DAM\Models\Tag;
 use Webkul\DAM\Services\DirectoryPermissionService;
 use Webkul\DAM\Services\MetadataExtractionService;
 use Webkul\MagicAI\Models\MagicAIPlatform;
@@ -89,6 +90,38 @@ it('updates an asset via the api update endpoint', function () {
         'id'        => $asset->id,
         'file_name' => 'renamed.png',
     ]);
+});
+
+it('changes nothing when an update contains an unknown tag via api', function () {
+    $asset = Asset::factory()->create(['file_name' => 'original.png']);
+    $tag = Tag::firstOrCreate(['name' => 'keep-me']);
+    $asset->tags()->attach($tag);
+
+    $this->withHeaders($this->headers)
+        ->putJson(route('admin.api.dam.assets.update', $asset->id), [
+            'file_name' => 'qa-partial.png',
+            'tags'      => [99999999],
+        ])
+        ->assertStatus(400)
+        ->assertJsonPath('success', false);
+
+    expect($asset->fresh()->file_name)->toBe('original.png')
+        ->and($asset->tags()->pluck('dam_tags.id')->all())->toBe([$tag->id]);
+});
+
+it('updates the file name and tags together via api', function () {
+    $asset = Asset::factory()->create(['file_name' => 'original.png']);
+    $tag = Tag::firstOrCreate(['name' => 'new-tag']);
+
+    $this->withHeaders($this->headers)
+        ->putJson(route('admin.api.dam.assets.update', $asset->id), [
+            'file_name' => 'renamed.png',
+            'tags'      => [$tag->id],
+        ])
+        ->assertOk();
+
+    expect($asset->fresh()->file_name)->toBe('renamed.png')
+        ->and($asset->tags()->pluck('dam_tags.id')->all())->toBe([$tag->id]);
 });
 
 it('returns 404 when updating a non-existent asset via api', function () {
