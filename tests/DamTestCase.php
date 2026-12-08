@@ -42,6 +42,11 @@ class DamTestCase extends TestCase
      */
     protected function enablePimAndDam(): void
     {
+        // UnoPim releases without the platform selector have no modules to switch on.
+        if (! class_exists(ModuleGate::class)) {
+            return;
+        }
+
         DB::table('core_config')->where('code', ModuleGate::CONFIG_KEY)->delete();
         DB::table('core_config')->insert(['code' => ModuleGate::CONFIG_KEY, 'value' => 'pim,dam']);
 

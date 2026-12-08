@@ -8,7 +8,10 @@
         $damTotal  = $damStats['totals']['assets'];
 
         $damPimEnabled = dam_pim_enabled()
-            && app(\Webkul\Core\Platform\ModuleGate::class)->enabled(\Webkul\Core\Platform\Module::Pim);
+            && (
+                ! class_exists(\Webkul\Core\Platform\ModuleGate::class)
+                || app(\Webkul\Core\Platform\ModuleGate::class)->enabled(\Webkul\Core\Platform\Module::Pim)
+            );
 
         $damTypeMeta = [
             'image'    => ['label' => trans('dam::app.dashboard.types.image'),    'color' => 'var(--chart-1)'],
