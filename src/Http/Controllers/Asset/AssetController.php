@@ -257,7 +257,8 @@ class AssetController extends Controller
         $request->validate([
             'files'        => 'required|array',
             'files.*'      => 'file|max:'.$maxKb,
-            'directory_id' => 'required|exists:dam_directories,id',
+            'directory_id' => 'required|integer|exists:dam_directories,id',
+            'session_uuid' => 'nullable|uuid',
         ], [
             'files.*.max'      => $sizeMessage,
             'files.*.uploaded' => $sizeMessage,
@@ -429,7 +430,8 @@ class AssetController extends Controller
             'files.*'         => 'file|max:'.$maxKb,
             'relative_paths'  => 'required|array|min:1',
             'relative_paths.*'=> 'string|max:500',
-            'directory_id'    => 'required|exists:dam_directories,id',
+            'directory_id'    => 'required|integer|exists:dam_directories,id',
+            'session_uuid'    => 'nullable|uuid',
         ], [
             'files.*.max'      => $sizeMessage,
             'files.*.uploaded' => $sizeMessage,
@@ -653,7 +655,7 @@ class AssetController extends Controller
 
         $request->validate([
             'file'     => 'required|file|max:'.$maxKb,
-            'asset_id' => 'required|exists:dam_assets,id',
+            'asset_id' => 'required|integer|exists:dam_assets,id',
         ], [
             'file.max'      => $sizeMessage,
             'file.uploaded' => $sizeMessage,
@@ -1311,7 +1313,7 @@ class AssetController extends Controller
     {
         $request->validate([
             'file_name' => 'required|string|max:255|regex:/^(?!\.)[\w .-]+$/',
-            'id'        => 'required|exists:dam_assets,id',
+            'id'        => 'required|integer|exists:dam_assets,id',
         ]);
 
         $id = $request->input('id');

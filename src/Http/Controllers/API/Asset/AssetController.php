@@ -181,7 +181,7 @@ class AssetController extends Controller
         ignore_user_abort(true);
 
         $request->validate([
-            'directory_id' => 'required|exists:dam_directories,id',
+            'directory_id' => 'required|integer|exists:dam_directories,id',
         ]);
 
         $maxKb = AssetHelper::getMaxUploadSizeKb();
@@ -342,7 +342,7 @@ class AssetController extends Controller
 
         $request->validate([
             'file'     => 'required|file|max:'.$maxKb,
-            'asset_id' => 'required|exists:dam_assets,id',
+            'asset_id' => 'required|integer|exists:dam_assets,id',
         ], [
             'file.max'      => $sizeMessage,
             'file.uploaded' => $sizeMessage,

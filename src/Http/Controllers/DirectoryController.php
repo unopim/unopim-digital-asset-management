@@ -491,7 +491,7 @@ class DirectoryController
         );
 
         $request->validate([
-            'directory_id' => 'required|exists:dam_directories,id',
+            'directory_id' => 'required|integer|exists:dam_directories,id',
             'paths'        => 'required|array|min:1',
             'paths.*'      => 'string|max:500',
         ]);

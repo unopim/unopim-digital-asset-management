@@ -71,7 +71,7 @@ class TagController extends Controller
     {
         $request->validate([
             'tag'      => 'required|max:100',
-            'asset_id' => 'required|exists:dam_assets,id',
+            'asset_id' => 'required|integer|exists:dam_assets,id',
         ]);
 
         $newTag = $request->get('tag');
@@ -127,7 +127,7 @@ class TagController extends Controller
     {
         $request->validate([
             'tag'      => 'required',
-            'asset_id' => 'required|exists:dam_assets,id',
+            'asset_id' => 'required|integer|exists:dam_assets,id',
         ]);
 
         $newTag = $request->get('tag');

@@ -38,6 +38,7 @@ use Webkul\DataTransfer\Helpers\Import;
 use Webkul\DataTransfer\Helpers\Importers\AbstractImporter;
 use Webkul\DataTransfer\Models\JobTrackProxy;
 use Webkul\DataTransfer\Repositories\JobTrackBatchRepository;
+use Webkul\DataTransfer\Services\JobLogger;
 
 class Importer extends AbstractImporter
 {
@@ -377,7 +378,7 @@ class Importer extends AbstractImporter
         }
 
         try {
-            $helper = app(Import::class)->setImport($jobTrack);
+            $helper = app(Import::class)->setImport($jobTrack)->setLogger($this->jobLogger ?? JobLogger::make($jobTrack->id));
             $source = $helper->getSource();
 
             if (! $source) {
