@@ -21,7 +21,10 @@ it('draws assets by type as a pie using the dashboard chart palette', function (
 
     $html = view('dam::dashboard.stats')->render();
 
-    expect($html)->toContain('conic-gradient(var(--chart-1) 0.00% 75.00%, var(--chart-4) 75.00% 100.00%)')
+    expect($html)->toContain('d="M 80.000 12.000 A 68 68 0 1 1 12.000 80.000"')
+        ->and($html)->toContain('d="M 12.000 80.000 A 68 68 0 0 1 80.000 12.000"')
+        ->and($html)->toContain('stroke: var(--chart-1);')
+        ->and($html)->toContain('stroke: var(--chart-4);')
         ->and($html)->toContain('75%')
         ->and($html)->toContain('25%')
         ->and($html)->not->toContain('--c-primary-');
@@ -31,11 +34,31 @@ it('draws assets by type as a pie using the dashboard chart palette', function (
     }
 });
 
+it('names the asset type in a tooltip for every slice that has assets', function () {
+    foreach (['image', 'image', 'image', 'document'] as $i => $type) {
+        Asset::factory()->create(['file_type' => $type, 'file_name' => "tip-$i.bin", 'path' => "assets/Root/tip-$i.bin", 'file_size' => 1024]);
+    }
+
+    $html = view('dam::dashboard.stats')->render();
+
+    foreach (['image' => '3', 'document' => '1'] as $type => $count) {
+        $label = preg_quote(trans("dam::app.dashboard.types.$type"), '/');
+
+        expect($html)->toContain('data-asset-type="'.$type.'"')
+            ->and($html)->toMatch('/data-asset-type-tooltip="'.$type.'".*?'.$label.'\\s*<\\/span>\\s*<span[^>]*>\\s*'.$count.' ·/s');
+    }
+
+    foreach (['video', 'audio'] as $type) {
+        expect($html)->not->toContain('data-asset-type="'.$type.'"')
+            ->and($html)->not->toContain('data-asset-type-tooltip="'.$type.'"');
+    }
+});
+
 it('shows a muted empty pie when there are no assets', function () {
     $html = view('dam::dashboard.stats')->render();
 
-    expect($html)->toContain('background: var(--chart-muted);')
-        ->and($html)->not->toContain('conic-gradient')
+    expect($html)->toContain('stroke: var(--chart-muted);')
+        ->and($html)->not->toContain('data-asset-type=')
         ->and($html)->toContain(trans('dam::app.dashboard.health.empty'));
 });
 

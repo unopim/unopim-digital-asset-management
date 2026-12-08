@@ -20,25 +20,7 @@
             'document' => ['label' => trans('dam::app.dashboard.types.document'), 'color' => 'var(--chart-4)'],
         ];
 
-        $damFallbackColor = 'var(--chart-muted)';
-
-        $damSlices = [];
-        $damOffset = 0.0;
-
-        foreach ($damTypes as $type) {
-            if ($type['count'] === 0) {
-                continue;
-            }
-
-            $end = $damOffset + $type['count'] / $damTotal * 100;
-
-            $damSlices[] = sprintf('%s %.2f%% %.2f%%', $damTypeMeta[$type['type']]['color'], $damOffset, $end);
-            $damOffset   = $end;
-        }
-
-        $damPie = $damSlices
-            ? 'conic-gradient('.implode(', ', $damSlices).')'
-            : $damFallbackColor;
+        $damSlices = $damDashboardStats->typeSlices($damTypes, $damTotal);
 
         $damUsedPercent = $damTotal > 0 ? max(0, min(100, (int) round($damHealth['linked'] / $damTotal * 100))) : 0;
 
@@ -76,40 +58,86 @@
                 @lang('dam::app.dashboard.assets-by-type')
             </p>
 
-            <div class="flex items-center gap-6 max-sm:flex-wrap">
-                <div
-                    class="flex shrink-0 w-40 aspect-square p-6 rounded-full"
-                    style="background: {{ $damPie }};"
-                    role="img"
-                    aria-label="@lang('dam::app.dashboard.assets-by-type')"
-                >
-                    <div class="flex flex-col flex-1 items-center justify-center rounded-full bg-white dark:bg-cherry-900">
-                        <span class="text-xl font-semibold text-zinc-800 dark:text-slate-50 leading-none">
-                            {{ number_format($damTotal) }}
-                        </span>
-                        <span class="text-xs text-zinc-400 dark:text-slate-500 mt-1">
-                            @lang('dam::app.dashboard.total-assets')
-                        </span>
-                    </div>
-                </div>
+            <v-dam-asset-types v-slot="{ active, position, show, hide }">
+                <div class="flex items-center gap-6 max-sm:flex-wrap">
+                    <div class="relative flex shrink-0 w-40 aspect-square p-6">
+                        <svg
+                            class="absolute inset-0 w-full h-full"
+                            viewBox="0 0 160 160"
+                            fill="none"
+                            stroke-width="24"
+                            role="img"
+                            aria-label="@lang('dam::app.dashboard.assets-by-type')"
+                        >
+                            @forelse ($damSlices as $slice)
+                                <path
+                                    d="{{ $slice['path'] }}"
+                                    class="transition-opacity"
+                                    style="stroke: {{ $damTypeMeta[$slice['type']]['color'] }}; pointer-events: stroke;"
+                                    data-asset-type="{{ $slice['type'] }}"
+                                    :class="{ 'opacity-40': active && active !== '{{ $slice['type'] }}' }"
+                                    @mousemove="show('{{ $slice['type'] }}', $event)"
+                                    @mouseleave="hide"
+                                />
+                            @empty
+                                <circle cx="80" cy="80" r="68" style="stroke: var(--chart-muted);" />
+                            @endforelse
+                        </svg>
 
-                <div class="flex flex-col gap-3 flex-1 min-w-0">
-                    @foreach ($damTypes as $type)
-                        @php $meta = $damTypeMeta[$type['type']]; @endphp
-                        <div class="flex items-center gap-2 text-sm">
-                            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $meta['color'] }}"></span>
-                            <span class="flex-1 truncate text-zinc-600 dark:text-slate-300">{{ $meta['label'] }}</span>
-                            <span class="font-semibold text-zinc-800 dark:text-slate-50 shrink-0">
-                                {{ number_format($type['count']) }}
-                                <span class="font-normal text-zinc-400 dark:text-slate-500">
-                                    · {{ \Webkul\DAM\Helpers\DashboardStats::humanBytes($type['size']) }}
-                                    · {{ $damTotal > 0 ? round($type['count'] / $damTotal * 100) : 0 }}%
-                                </span>
+                        @foreach ($damSlices as $slice)
+                            <template v-if="position && active === '{{ $slice['type'] }}'">
+                                <div
+                                    class="absolute z-10 px-3 py-2 rounded-md border border-zinc-200 dark:border-cherry-700 bg-white dark:bg-cherry-800 shadow-lg whitespace-nowrap pointer-events-none"
+                                    role="tooltip"
+                                    data-asset-type-tooltip="{{ $slice['type'] }}"
+                                    :style="position"
+                                >
+                                    <span class="flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-slate-50">
+                                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $damTypeMeta[$slice['type']]['color'] }}"></span>
+                                        {{ $damTypeMeta[$slice['type']]['label'] }}
+                                    </span>
+                                    <span class="text-xs text-zinc-500 dark:text-slate-300">
+                                        {{ number_format($slice['count']) }} · {{ $damDashboardStats::humanBytes($slice['size']) }} · {{ $slice['percent'] }}%
+                                    </span>
+                                </div>
+                            </template>
+                        @endforeach
+
+                        <div class="flex flex-col flex-1 items-center justify-center">
+                            <span class="text-xl font-semibold text-zinc-800 dark:text-slate-50 leading-none">
+                                {{ number_format($damTotal) }}
+                            </span>
+                            <span class="text-xs text-zinc-400 dark:text-slate-500 mt-1">
+                                @lang('dam::app.dashboard.total-assets')
                             </span>
                         </div>
-                    @endforeach
+                    </div>
+
+                    <div class="flex flex-col gap-3 flex-1 min-w-0">
+                        @foreach ($damTypes as $type)
+                            @php $meta = $damTypeMeta[$type['type']]; @endphp
+                            <div
+                                class="flex items-center gap-2 text-sm transition-opacity"
+                                @if ($type['count'] > 0)
+                                    :class="{ 'opacity-40': active && active !== '{{ $type['type'] }}' }"
+                                    @mouseenter="show('{{ $type['type'] }}')"
+                                    @mouseleave="hide"
+                                @endif
+                            >
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $meta['color'] }}"></span>
+                                <span class="flex-1 truncate text-zinc-600 dark:text-slate-300">{{ $meta['label'] }}</span>
+                                <span class="font-semibold text-zinc-800 dark:text-slate-50 shrink-0">
+                                    {{ number_format($type['count']) }}
+                                    <span class="font-normal text-zinc-400 dark:text-slate-500">
+                                        · {{ \Webkul\DAM\Helpers\DashboardStats::humanBytes($type['size']) }}
+                                        · {{ $damTotal > 0 ? round($type['count'] / $damTotal * 100) : 0 }}%
+                                    </span>
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
-            </div>
+            </v-dam-asset-types>
         </div>
 
         <div class="flex flex-col flex-1 min-w-[300px] p-4 bg-white dark:bg-cherry-900 rounded-lg box-shadow">
@@ -169,4 +197,44 @@
             @endif
         </div>
     </div>
+
+    @pushOnce('scripts')
+        <script type="text/x-template" id="v-dam-asset-types-template">
+            <slot :active="active" :position="position" :show="show" :hide="hide"></slot>
+        </script>
+
+        <script type="module">
+            app.component('v-dam-asset-types', {
+                template: '#v-dam-asset-types-template',
+
+                data() {
+                    return {
+                        active: null,
+                        position: null,
+                    };
+                },
+
+                methods: {
+                    show(type, event = null) {
+                        this.active = type;
+                        this.position = null;
+
+                        if (event) {
+                            const box = event.currentTarget.ownerSVGElement.getBoundingClientRect();
+
+                            this.position = {
+                                left: `${event.clientX - box.left + 14}px`,
+                                top: `${event.clientY - box.top + 14}px`,
+                            };
+                        }
+                    },
+
+                    hide() {
+                        this.active = null;
+                        this.position = null;
+                    },
+                },
+            });
+        </script>
+    @endPushOnce
 @endif

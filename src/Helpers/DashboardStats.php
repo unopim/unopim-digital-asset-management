@@ -18,6 +18,12 @@ class DashboardStats
 
     protected const TYPES = ['image', 'video', 'audio', 'document'];
 
+    protected const DONUT_CENTER = 80;
+
+    protected const DONUT_RADIUS = 68;
+
+    protected const MAX_ARC_SHARE = 0.9999;
+
     /**
      * Move the cache to a new generation once the current transaction commits (or now,
      * outside one). A rebuild that started before the write stores its numbers under the
@@ -104,6 +110,71 @@ class DashboardStats
             'linked'        => $totalAssets - $unused,
             'untagged'      => (int) $untagged,
             'active_shares' => (int) $activeShares,
+        ];
+    }
+
+    /**
+     * Donut chart slices for the asset types that have assets.
+     *
+     * @param  array<int, array{type: string, count: int, size: int}>  $types
+     * @return array<int, array{type: string, count: int, size: int, percent: int, path: string}>
+     */
+    public function typeSlices(array $types, int $total): array
+    {
+        $slices = [];
+        $offset = 0.0;
+
+        foreach ($types as $type) {
+            if ($type['count'] === 0) {
+                continue;
+            }
+
+            $share = $type['count'] / $total;
+
+            $slices[] = [
+                ...$type,
+                'percent' => (int) round($share * 100),
+                'path'    => $this->arcPath($offset, $share),
+            ];
+
+            $offset += $share;
+        }
+
+        return $slices;
+    }
+
+    /**
+     * SVG arc path, clockwise from the top of the donut. Both values are fractions of the
+     * full circle. A whole circle stops just short, as SVG draws nothing when an arc ends
+     * where it starts.
+     */
+    protected function arcPath(float $offset, float $share): string
+    {
+        [$startX, $startY] = $this->donutPoint($offset);
+        [$endX, $endY] = $this->donutPoint($offset + min($share, self::MAX_ARC_SHARE));
+
+        return sprintf(
+            'M %.3F %.3F A %d %d 0 %d 1 %.3F %.3F',
+            $startX,
+            $startY,
+            self::DONUT_RADIUS,
+            self::DONUT_RADIUS,
+            $share > 0.5 ? 1 : 0,
+            $endX,
+            $endY,
+        );
+    }
+
+    /**
+     * @return array{0: float, 1: float}
+     */
+    protected function donutPoint(float $fraction): array
+    {
+        $angle = 2 * M_PI * $fraction;
+
+        return [
+            self::DONUT_CENTER + self::DONUT_RADIUS * sin($angle),
+            self::DONUT_CENTER - self::DONUT_RADIUS * cos($angle),
         ];
     }
 
