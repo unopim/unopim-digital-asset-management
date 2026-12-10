@@ -38,6 +38,7 @@ use Webkul\DAM\Helpers\Normalizers\ProductValuesNormalizer;
 use Webkul\DAM\Http\Middleware\DAM;
 use Webkul\DAM\Integrations\Pim\PimCategoryResolver;
 use Webkul\DAM\Integrations\Pim\PimProductResolver;
+use Webkul\DAM\Integrations\SmartImport\AssetMediaStore;
 use Webkul\DAM\Integrations\Standalone\NullCategoryResolver;
 use Webkul\DAM\Integrations\Standalone\NullProductResolver;
 use Webkul\DAM\Models\DamConfiguration;
@@ -55,6 +56,7 @@ use Webkul\Measurement\Helpers\Exporters\ProductExporter as MeasurementExporter;
 use Webkul\Measurement\Helpers\Importers\Product\Importer as MeasurementImporter;
 use Webkul\Product\Contracts\DisplayImageSource;
 use Webkul\Product\Normalizer\ProductAttributeValuesNormalizer;
+use Webkul\SmartImport\Contracts\MediaStore;
 use Webkul\User\Models\Role;
 use Webkul\Webhook\Registry\EventRegistry;
 use Webkul\Webhook\Services\WebhookService as BaseWebhookService;
@@ -105,6 +107,16 @@ class DAMServiceProvider extends ServiceProvider
         ]);
     }
 
+    /**
+     * Smart Import exists from UnoPim 3.2: on older releases nothing is registered.
+     */
+    protected function registerSmartImportMediaStore(): void
+    {
+        if ($this->pimEnabled() && interface_exists(MediaStore::class)) {
+            config()->push('smart_import.media_stores', AssetMediaStore::class);
+        }
+    }
+
     public function boot(Router $router)
     {
         $this->app->booted(function (): void {
@@ -118,6 +130,8 @@ class DAMServiceProvider extends ServiceProvider
 
             $this->registerAssetWebhookEvents();
         });
+
+        $this->registerSmartImportMediaStore();
 
         $router->aliasMiddleware('dam', DAM::class);
 
