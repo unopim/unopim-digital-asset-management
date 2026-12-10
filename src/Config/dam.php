@@ -10,6 +10,10 @@ return [
         'media' => env('DAM_QUEUE_MEDIA', 'default'),
     ],
 
+    'smart_import' => [
+        'directory' => env('DAM_SMART_IMPORT_DIRECTORY', 'Smart Import'),
+    ],
+
     'tree' => [
         'show_assets' => env('DAM_TREE_SHOW_ASSETS', false),
     ],
