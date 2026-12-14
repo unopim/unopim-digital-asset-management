@@ -11,6 +11,8 @@ parameters:
         - src/Console/Commands/DamInstaller.php
         # DisplayImageSource (Product) exists from UnoPim 3.2; DAMServiceProvider registers it behind interface_exists.
         - src/Services/AssetDisplayImageSource.php
+        # MediaStore (SmartImport) exists from UnoPim 3.2; DAMServiceProvider registers it behind interface_exists.
+        - src/Integrations/SmartImport/AssetMediaStore.php
 
     # Core's ignore patterns target the whole monorepo, so some never match inside DAM alone.
     reportUnmatchedIgnoredErrors: false
