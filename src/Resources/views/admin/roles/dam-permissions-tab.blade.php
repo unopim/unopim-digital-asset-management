@@ -33,7 +33,7 @@
                 @lang($isApiKey ? 'dam::app.admin.permissions.api-key-subtitle' : 'dam::app.admin.permissions.tab-subtitle')
             </p>
 
-            <label class="flex items-center gap-2 cursor-pointer mb-4 select-none">
+            <label class="relative flex items-center gap-2 cursor-pointer mb-4 select-none">
                 <input
                     type="checkbox"
                     id="dam-all-directories-toggle"
@@ -48,7 +48,7 @@
                 </span>
             </label>
 
-            <label class="flex items-center gap-2 cursor-pointer mb-4 select-none" id="dam-inherit-children-label">
+            <label class="relative flex items-center gap-2 cursor-pointer mb-4 select-none" id="dam-inherit-children-label">
                 <input
                     type="checkbox"
                     id="dam-inherit-children-toggle"
