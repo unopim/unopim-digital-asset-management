@@ -10,8 +10,11 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Webkul\Admin\Http\Controllers\Controller;
 use Webkul\DAM\ApiDataSource\AssetDataSource;
+use Webkul\DAM\Exceptions\MediaTooLargeException;
+use Webkul\DAM\Exceptions\UnreachableMediaException;
 use Webkul\DAM\Filesystem\FileStorer;
 use Webkul\DAM\Helpers\AssetHelper;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Jobs\GeneratePdfThumbnail;
 use Webkul\DAM\Jobs\GenerateVideoThumbnail;
 use Webkul\DAM\Jobs\TagAssetWithAi;
@@ -22,9 +25,11 @@ use Webkul\DAM\Repositories\AssetPropertyRepository;
 use Webkul\DAM\Repositories\AssetRepository;
 use Webkul\DAM\Repositories\AssetTagRepository;
 use Webkul\DAM\Repositories\DirectoryRepository;
+use Webkul\DAM\Services\AiTaggingDispatcher;
 use Webkul\DAM\Services\AssetAutoTaggingService;
 use Webkul\DAM\Services\DirectoryPermissionService;
 use Webkul\DAM\Services\MetadataExtractionService;
+use Webkul\DAM\Services\RemoteMediaDownloader;
 use Webkul\DAM\Traits\AssetAccessControl;
 use Webkul\DAM\Traits\Directory as DirectoryTrait;
 use Webkul\Webhook\Validators\SafeWebhookUrl;
@@ -42,6 +47,7 @@ class AssetController extends Controller
         protected DirectoryRepository $directoryRepository,
         protected MetadataExtractionService $metadataExtractionService,
         protected AssetAutoTaggingService $autoTaggingService,
+        protected RemoteMediaDownloader $remoteMediaDownloader,
     ) {}
 
     public function index(): JsonResponse
@@ -64,6 +70,11 @@ class AssetController extends Controller
         $newImageUrl = array_map(function ($url) {
             return trim($url, ' "');
         }, $newImageUrl);
+
+        $maxBytes = $this->remoteDownloadMaxBytes();
+        $sizeMessage = trans('dam::app.admin.dam.asset.datagrid.file-too-large', [
+            'size' => $this->humanReadableSize(intdiv($maxBytes, 1024)),
+        ]);
 
         $files = [];
         $errors = [];
@@ -93,11 +104,20 @@ class AssetController extends Controller
                     $fileName .= '.'.$extension;
                 }
 
-                $tempPath = sys_get_temp_dir().'/'.uniqid().'_'.$fileName;
+                try {
+                    $tempPath = $this->remoteMediaDownloader->download($url, $maxBytes);
+                } catch (MediaTooLargeException) {
+                    $errors[] = $sizeMessage.': '.$url;
 
-                $response = Http::sink($tempPath)->withOptions(SafeWebhookUrl::httpOptions($url))->get($url);
+                    continue;
+                } catch (UnreachableMediaException) {
+                    $errors[] = "Failed to download: $url";
 
-                if ($response->failed() || ! file_exists($tempPath) || filesize($tempPath) === 0) {
+                    continue;
+                }
+
+                if (! filesize($tempPath)) {
+                    @unlink($tempPath);
                     $errors[] = "Failed to download: $url";
 
                     continue;
@@ -116,6 +136,8 @@ class AssetController extends Controller
         }
 
         if (! empty($errors)) {
+            $this->deleteTempFiles($files);
+
             return response()->json([
                 'success'         => false,
                 'message'         => trans('dam::app.admin.dam.asset.datagrid.file-process-failed'),
@@ -125,6 +147,27 @@ class AssetController extends Controller
         }
 
         return $files;
+    }
+
+    /**
+     * Largest remote file the API upload by URL accepts, in bytes; the same
+     * limit as a normal file upload.
+     */
+    protected function remoteDownloadMaxBytes(): int
+    {
+        $maxKb = AssetHelper::getMaxUploadSizeKb();
+
+        return $maxKb >= intdiv(PHP_INT_MAX, 1024) ? PHP_INT_MAX : $maxKb * 1024;
+    }
+
+    /**
+     * @param  array<int, UploadedFile>  $files
+     */
+    protected function deleteTempFiles(array $files): void
+    {
+        foreach ($files as $file) {
+            @unlink($file->getPathname());
+        }
     }
 
     private function isSafeRemoteUrl(string $url): bool
@@ -138,7 +181,7 @@ class AssetController extends Controller
         ignore_user_abort(true);
 
         $request->validate([
-            'directory_id' => 'required|exists:dam_directories,id',
+            'directory_id' => 'required|integer|exists:dam_directories,id',
         ]);
 
         $maxKb = AssetHelper::getMaxUploadSizeKb();
@@ -153,6 +196,12 @@ class AssetController extends Controller
             if ($files instanceof JsonResponse) {
                 return $files;
             }
+
+            try {
+                return $this->storeUploadedFiles($request, $files);
+            } finally {
+                $this->deleteTempFiles($files);
+            }
         } else {
             $request->validate([
                 'files'   => 'required|array',
@@ -165,6 +214,14 @@ class AssetController extends Controller
             $files = $request->file('files');
         }
 
+        return $this->storeUploadedFiles($request, $files);
+    }
+
+    /**
+     * @param  array<int, mixed>  $files
+     */
+    protected function storeUploadedFiles(Request $request, array $files): JsonResponse
+    {
         $directoryId = $request->get('directory_id');
 
         $service = app(DirectoryPermissionService::class);
@@ -240,10 +297,6 @@ class AssetController extends Controller
                     GeneratePdfThumbnail::dispatch($asset->id)->afterCommit();
                 }
 
-                if ($asset->file_type === 'image' && $this->autoTagEligible() && $this->autoTaggingService->isEnabled()) {
-                    TagAssetWithAi::dispatch($asset->id, $disk, userId: auth()->guard('api')->id())->afterCommit();
-                }
-
                 $assetIds[] = $asset->id;
                 $uploadFiles[] = $asset;
             } catch (\Exception $e) {
@@ -253,6 +306,10 @@ class AssetController extends Controller
 
         if ($request->has('directory_id')) {
             $this->mappedWithDirectory($assetIds, $request->get('directory_id'));
+        }
+
+        if ($uploadFiles && $this->autoTagEligible() && $this->autoTaggingService->isEnabled()) {
+            resolve(AiTaggingDispatcher::class)->dispatch(collect($uploadFiles), auth()->guard('api')->id());
         }
 
         $response = [
@@ -285,7 +342,7 @@ class AssetController extends Controller
 
         $request->validate([
             'file'     => 'required|file|max:'.$maxKb,
-            'asset_id' => 'required|exists:dam_assets,id',
+            'asset_id' => 'required|integer|exists:dam_assets,id',
         ], [
             'file.max'      => $sizeMessage,
             'file.uploaded' => $sizeMessage,
@@ -400,6 +457,9 @@ class AssetController extends Controller
         $asset->update(['meta_data' => array_merge($metaData, ['cover_art_path' => $coverPath])]);
     }
 
+    /**
+     * API keys authenticate on the 'api' guard, so the key's scopes are checked instead of the admin ACL.
+     */
     protected function autoTagEligible(): bool
     {
         $user = auth()->guard('api')->user();
@@ -477,6 +537,33 @@ class AssetController extends Controller
                 'property' => $properties,
             ],
         ], 200);
+    }
+
+    /**
+     * Includes whether AI tagging is still queued, so API clients know when to stop polling.
+     */
+    public function tags(int $id): JsonResponse
+    {
+        $asset = $this->assetRepository->find($id);
+
+        if (! $asset) {
+            return response()->json([
+                'success' => false,
+                'message' => trans('dam::app.admin.dam.asset.datagrid.not-found'),
+            ], 404);
+        }
+
+        $this->damAuthorizeAsset($id);
+
+        return response()->json([
+            'success'            => true,
+            'ai_tagging_pending' => $this->autoTaggingService->isPending($asset),
+            'data'               => $asset->tags()
+                ->orderBy('name')
+                ->get(['dam_tags.id', 'dam_tags.name'])
+                ->map(fn (Tag $tag): array => ['id' => $tag->id, 'name' => $tag->name])
+                ->values(),
+        ]);
     }
 
     public function metadata(int $id): JsonResponse
@@ -589,8 +676,6 @@ class AssetController extends Controller
             'tags'      => 'array',
         ]);
 
-        $asset->update($request->only(['file_name']));
-
         if ($request->has('tags')) {
             $invalidTags = array_diff($request->input('tags'), Tag::pluck('id')->toArray());
 
@@ -600,8 +685,14 @@ class AssetController extends Controller
                     'message' => trans('dam::app.admin.dam.asset.tags.not-found'),
                 ], 400);
             }
+        }
 
+        $asset->update($request->only(['file_name']));
+
+        if ($request->has('tags')) {
             $asset->tags()->sync($request->input('tags'));
+
+            DashboardStats::invalidate();
         }
 
         return response()->json([
@@ -628,7 +719,7 @@ class AssetController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => trans('dam::app.admin.dam.asset.delete-failed-due-to-attached-resources', ['assets' => $asset->file_name]),
-            ], 404);
+            ], 409);
         }
 
         $disk = Directory::getAssetDisk();

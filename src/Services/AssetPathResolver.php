@@ -18,6 +18,13 @@ class AssetPathResolver
      */
     protected array $createdDirectoryIds = [];
 
+    /**
+     * Storage paths of the directories created since the last reset.
+     *
+     * @var array<int, string>
+     */
+    protected array $createdStoragePaths = [];
+
     protected ?Directory $baseDirectory = null;
 
     protected bool $baseResolved = false;
@@ -47,6 +54,35 @@ class AssetPathResolver
         }
 
         return $this->resolveSegments($segments);
+    }
+
+    /**
+     * Drop cached directory ids, so a directory rolled back with a failed row is
+     * looked up (and created) again. Created ids are kept: a rolled-back id is
+     * never reused, and committed ones still need the permission bypass.
+     */
+    public function forget(): void
+    {
+        $this->cache = [];
+        $this->baseDirectory = null;
+        $this->baseResolved = false;
+    }
+
+    public function resetCreatedStoragePaths(): void
+    {
+        $this->createdStoragePaths = [];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function pullCreatedStoragePaths(): array
+    {
+        $paths = $this->createdStoragePaths;
+
+        $this->createdStoragePaths = [];
+
+        return $paths;
     }
 
     public function wasCreated(int $directoryId): bool
@@ -94,9 +130,12 @@ class AssetPathResolver
 
         $root = Directory::create(['name' => $name, 'parent_id' => null]);
 
-        $this->directoryRepository->createDirectoryWithStorage($root->generatePath());
+        $storagePath = $root->generatePath();
+
+        $this->directoryRepository->createDirectoryWithStorage($storagePath);
 
         $this->createdDirectoryIds[$root->id] = true;
+        $this->createdStoragePaths[] = $storagePath;
         $this->baseDirectory = $root;
         $this->baseResolved = true;
 
@@ -191,6 +230,7 @@ class AssetPathResolver
         ]);
 
         $this->createdDirectoryIds[$directory->id] = true;
+        $this->createdStoragePaths[] = $directory->generatePath();
 
         return $directory->id;
     }

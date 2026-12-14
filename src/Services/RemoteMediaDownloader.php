@@ -3,7 +3,7 @@
 namespace Webkul\DAM\Services;
 
 use Illuminate\Support\Facades\Http;
-use Psr\Http\Message\StreamInterface;
+use Psr\Http\Message\ResponseInterface;
 use Webkul\DAM\Exceptions\BlockedMediaHostException;
 use Webkul\DAM\Exceptions\InvalidMediaUrlException;
 use Webkul\DAM\Exceptions\MediaTooLargeException;
@@ -19,27 +19,56 @@ class RemoteMediaDownloader
 
     protected const METADATA_IP = '169.254.169.254';
 
+    /**
+     * Downloads a public http(s) URL into a temp file and returns its path. The body is written through
+     * the curl handler, so the CURLOPT_RESOLVE pin of the checked IP stays in force (a streamed request
+     * would switch Guzzle to its stream handler, which ignores curl options). No temp file is left
+     * behind when it throws.
+     *
+     * @throws MediaTooLargeException
+     * @throws UnreachableMediaException
+     */
     public function download(string $url, int $maxBytes): string
     {
         $redirects = 0;
 
         while (true) {
             $pinnedIps = $this->assertUrlAllowed($url);
+            $temp = tempnam(sys_get_temp_dir(), 'dam-url-');
+            $tooLarge = false;
+
+            $guard = function (int $size) use ($maxBytes, &$tooLarge): void {
+                if ($size > $maxBytes) {
+                    $tooLarge = true;
+
+                    throw new MediaTooLargeException('Media file exceeds the maximum allowed size.');
+                }
+            };
 
             try {
-                $response = Http::withOptions([
-                    'allow_redirects' => false,
-                    'stream'          => true,
-                    'curl'            => $this->curlResolveOptions($url, $pinnedIps),
-                ])
+                $response = Http::sink($temp)
+                    ->withOptions([
+                        'allow_redirects' => false,
+                        'curl'            => $this->curlResolveOptions($url, $pinnedIps),
+                        'on_headers'      => fn (ResponseInterface $headers) => $guard((int) $headers->getHeaderLine('Content-Length')),
+                        'progress'        => fn (int $expected, int $downloaded) => $guard(max($expected, $downloaded)),
+                    ])
                     ->connectTimeout(self::CONNECT_TIMEOUT)
                     ->timeout(self::READ_TIMEOUT)
                     ->get($url);
             } catch (\Throwable $e) {
+                @unlink($temp);
+
+                if ($tooLarge) {
+                    throw new MediaTooLargeException('Media file exceeds the maximum allowed size.');
+                }
+
                 throw new UnreachableMediaException('Media URL could not be downloaded: '.$e->getMessage());
             }
 
             if ($response->status() >= 300 && $response->status() < 400) {
+                @unlink($temp);
+
                 if (++$redirects > self::MAX_REDIRECTS) {
                     throw new UnreachableMediaException('Too many redirects for media URL.');
                 }
@@ -56,49 +85,21 @@ class RemoteMediaDownloader
             }
 
             if (! $response->successful()) {
+                @unlink($temp);
+
                 throw new UnreachableMediaException('Media URL returned status '.$response->status().'.');
             }
 
-            if ((int) $response->header('Content-Length') > $maxBytes) {
+            clearstatcache(true, $temp);
+
+            if ((int) $response->header('Content-Length') > $maxBytes || (int) filesize($temp) > $maxBytes) {
+                @unlink($temp);
+
                 throw new MediaTooLargeException('Media file exceeds the maximum allowed size.');
             }
 
-            return $this->streamToTempFile($response->toPsrResponse()->getBody(), $maxBytes);
+            return $temp;
         }
-    }
-
-    protected function streamToTempFile(StreamInterface $body, int $maxBytes): string
-    {
-        $temp = tempnam(sys_get_temp_dir(), 'dam-url-');
-        $handle = fopen($temp, 'wb');
-        $written = 0;
-
-        try {
-            while (! $body->eof()) {
-                $chunk = $body->read(8192);
-
-                if ($chunk === '') {
-                    break;
-                }
-
-                $written += strlen($chunk);
-
-                if ($written > $maxBytes) {
-                    throw new MediaTooLargeException('Media file exceeds the maximum allowed size.');
-                }
-
-                fwrite($handle, $chunk);
-            }
-        } catch (\Throwable $e) {
-            fclose($handle);
-            @unlink($temp);
-
-            throw $e;
-        }
-
-        fclose($handle);
-
-        return $temp;
     }
 
     /**

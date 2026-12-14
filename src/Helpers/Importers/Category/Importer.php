@@ -13,6 +13,7 @@ use Webkul\DAM\Helpers\Importers\Concerns\ResolvesAssetPaths;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Repositories\AssetRepository;
 use Webkul\DAM\Repositories\AssetResourceMappingRepository;
+use Webkul\DAM\Traits\CollectsAssetIds;
 use Webkul\DataTransfer\Helpers\Importers\Category\Importer as CategoryImporter;
 use Webkul\DataTransfer\Helpers\Importers\Category\Storage;
 use Webkul\DataTransfer\Helpers\Importers\FieldProcessor;
@@ -21,7 +22,7 @@ use Webkul\DataTransfer\Validators\Import\CategoryRulesExtractor;
 
 class Importer extends CategoryImporter
 {
-    use ResolvesAssetPaths;
+    use CollectsAssetIds, ResolvesAssetPaths;
 
     /**
      * @var Collection<int, CategoryField>|null
@@ -131,6 +132,9 @@ class Importer extends CategoryImporter
         }
     }
 
+    /**
+     * A blank cell unlinks the field; an unresolved path keeps the current value, since validation already warned.
+     */
     protected function resolveAssetFieldValue(string $rawValue, string $currentValue): string
     {
         if (trim($rawValue) === '') {
@@ -142,6 +146,9 @@ class Importer extends CategoryImporter
         return $assets === [] ? $currentValue : implode(',', $assets);
     }
 
+    /**
+     * Syncs Linked Resources, since the bulk upsert fires no per-category event.
+     */
     public function saveCategories(array $categories): void
     {
         parent::saveCategories($categories);
@@ -206,36 +213,6 @@ class Importer extends CategoryImporter
         }
 
         $this->assetResourceMappingRepository->createCategoryAssetMappings($assets, $categoryId, $fieldCode);
-    }
-
-    /**
-     * @return list<string>
-     */
-    protected function collectAssetIdsAcrossScopes(array $additionalData, string $fieldCode): array
-    {
-        $collected = [];
-
-        $harvest = function ($value) use (&$collected): void {
-            if (in_array($value, [null, '', []], true)) {
-                return;
-            }
-
-            foreach ((is_array($value) ? $value : explode(',', (string) $value)) as $assetId) {
-                $assetId = trim((string) $assetId);
-
-                if ($assetId !== '') {
-                    $collected[$assetId] = $assetId;
-                }
-            }
-        };
-
-        $harvest($additionalData['common'][$fieldCode] ?? null);
-
-        foreach (($additionalData['locale_specific'] ?? []) as $localeValues) {
-            $harvest($localeValues[$fieldCode] ?? null);
-        }
-
-        return array_values($collected);
     }
 
     protected function normaliseAdditionalData(mixed $additionalData): array

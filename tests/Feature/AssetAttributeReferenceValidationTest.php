@@ -83,7 +83,7 @@ it('rejects a value that is not an asset id', function () {
     $this->actingAs($this->limitedAdmin, 'admin');
 
     validateAssetValue($this->attribute, 'assets/Root/photo.jpg');
-})->throws(ValidationException::class, 'could not be found or are not available to you');
+})->throws(ValidationException::class, 'must be an asset ID or a list of asset IDs');
 
 it('accepts an asset from any directory for a user with full directory access', function () {
     $this->actingAs(Admin::factory()->create(), 'admin');

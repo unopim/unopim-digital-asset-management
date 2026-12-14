@@ -13,13 +13,15 @@ Route::group([
     'middleware' => [
         'auth:api',
     ],
+    'where' => ['id' => '[0-9]{1,18}'],
 ], function () {
     Route::controller(AssetController::class)->prefix('assets')->group(function () {
         Route::get('', 'index')->name('admin.api.dam.assets.index');
-        Route::put('/edit/{id}', 'edit')->name('admin.api.dam.assets.edit');
+        Route::get('/edit/{id}', 'edit')->name('admin.api.dam.assets.edit');
         Route::get('/{id}', 'show')->name('admin.api.dam.assets.show');
         Route::post('/reupload', 'reUpload')->name('admin.api.dam.assets.reUpload');
-        Route::get('/{id}/metadata', 'metadata')->whereNumber('id')->name('admin.api.dam.assets.metadata');
+        Route::get('/{id}/metadata', 'metadata')->name('admin.api.dam.assets.metadata');
+        Route::get('/{id}/tags', 'tags')->name('admin.api.dam.assets.tags');
         Route::put('/{id}', 'update')->name('admin.api.dam.assets.update');
         Route::post('', 'upload')->name('admin.api.dam.assets.upload');
         Route::delete('/{id}', 'destroy')->name('admin.api.dam.assets.destroy');
@@ -44,10 +46,11 @@ Route::group([
     Route::controller(TagController::class)->prefix('tags')->group(function () {
         Route::get('', 'allTags')->name('admin.api.dam.tags.all');
         Route::post('/bulk', 'bulkAssign')->name('admin.api.dam.tags.bulk_assign');
-        Route::get('{id}', 'tags')->whereNumber('id')->name('admin.api.dam.tags.get');
+        Route::post('/ai', 'aiTag')->name('admin.api.dam.tags.ai_tag');
+        Route::get('{id}', 'tags')->name('admin.api.dam.tags.get');
         Route::post('', 'addTag')->name('admin.api.dam.tag.add');
         Route::delete('', 'removeTag')->name('admin.api.dam.tag.delete');
-        Route::delete('/{id}', 'destroy')->whereNumber('id')->name('admin.api.dam.tags.destroy');
+        Route::delete('/{id}', 'destroy')->name('admin.api.dam.tags.destroy');
     });
 
     Route::controller(PropertyController::class)->prefix('properties')->group(function () {
@@ -63,11 +66,11 @@ Route::group([
 
     Route::controller(ShareController::class)->prefix('shares')->group(function () {
         Route::get('', 'index')->name('admin.api.dam.shares.index');
-        Route::get('/{id}', 'show')->whereNumber('id')->name('admin.api.dam.shares.show');
+        Route::get('/{id}', 'show')->name('admin.api.dam.shares.show');
         Route::post('', 'store')->name('admin.api.dam.shares.store');
-        Route::put('/{id}', 'update')->whereNumber('id')->name('admin.api.dam.shares.update');
-        Route::post('/{id}/revoke', 'revoke')->whereNumber('id')->name('admin.api.dam.shares.revoke');
-        Route::post('/{id}/reauthorize', 'reauthorize')->whereNumber('id')->name('admin.api.dam.shares.reauthorize');
-        Route::delete('/{id}', 'destroy')->whereNumber('id')->name('admin.api.dam.shares.destroy');
+        Route::put('/{id}', 'update')->name('admin.api.dam.shares.update');
+        Route::post('/{id}/revoke', 'revoke')->name('admin.api.dam.shares.revoke');
+        Route::post('/{id}/reauthorize', 'reauthorize')->name('admin.api.dam.shares.reauthorize');
+        Route::delete('/{id}', 'destroy')->name('admin.api.dam.shares.destroy');
     });
 });

@@ -23,7 +23,7 @@ class UploadController extends Controller
     {
         $data = $request->validate([
             'session_uuid' => 'required|uuid',
-            'directory_id' => 'required|exists:dam_directories,id',
+            'directory_id' => 'required|integer|exists:dam_directories,id',
             'total'        => 'nullable|integer|min:0',
         ]);
 

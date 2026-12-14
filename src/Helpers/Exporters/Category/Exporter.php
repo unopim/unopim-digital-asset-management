@@ -7,6 +7,7 @@ use Webkul\Category\Validator\FieldValidator;
 use Webkul\DAM\Helpers\Exporters\Concerns\CopiesDamMedia;
 use Webkul\DAM\Providers\EventServiceProvider;
 use Webkul\DAM\Repositories\AssetRepository;
+use Webkul\DAM\Support\AssetIds;
 use Webkul\DataTransfer\Helpers\Exporters\Category\Exporter as CategoryExporter;
 use Webkul\DataTransfer\Helpers\Formatters\EscapeFormulaOperators;
 use Webkul\DataTransfer\Jobs\Export\File\FlatItemBuffer;
@@ -39,7 +40,7 @@ class Exporter extends CategoryExporter
 
         $withMedia = (bool) ($filters['with_media'] ?? false);
 
-        $mediaSourceType = $filters['media_source_type'] ?? 'zip';
+        $mediaAsUrls = $this->exportsMediaAsUrls($filters);
 
         foreach ($this->categoryFields as $key => $field) {
             $fieldCode = $field->code;
@@ -54,10 +55,12 @@ class Exporter extends CategoryExporter
 
                 $isAssetField = false;
 
-                if ($fieldType === EventServiceProvider::ASSET_ATTRIBUTE_TYPE && is_string($exitingFilePaths)) {
-                    $assetIds = array_filter(array_map('trim', explode(',', $exitingFilePaths)), 'strlen');
+                if ($fieldType === EventServiceProvider::ASSET_ATTRIBUTE_TYPE) {
+                    $assetIds = AssetIds::parse($exitingFilePaths);
 
-                    $assetsById = $this->assetRepository->findWhereIn('id', $assetIds)->keyBy(fn ($asset) => (string) $asset->id);
+                    $assetsById = $assetIds === []
+                        ? collect()
+                        : $this->assetRepository->findWhereIn('id', $assetIds)->keyBy(fn ($asset) => (string) $asset->id);
 
                     $exitingFilePaths = collect($assetIds)->map(fn ($id) => $assetsById->get((string) $id)?->path)->filter()->values()->all();
 
@@ -70,7 +73,7 @@ class Exporter extends CategoryExporter
                     $exitingFilePaths = ! is_array($exitingFilePaths) ? [$exitingFilePaths] : $exitingFilePaths;
 
                     foreach ($exitingFilePaths as $exitingFilePath) {
-                        if ($mediaSourceType === 'url') {
+                        if ($mediaAsUrls) {
                             $mediaValues[] = $this->makePublicUrlMedia($exitingFilePath, $isAssetField);
 
                             continue;

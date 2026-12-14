@@ -6,6 +6,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Webkul\Core\Eloquent\Repository;
 use Webkul\DAM\Contracts\Asset;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Models\AssetResourceMapping;
 
 class AssetResourceMappingRepository extends Repository
@@ -75,6 +76,8 @@ class AssetResourceMappingRepository extends Repository
             $idsToDelete = Arr::pluck($mappingsToDelete, 'id');
 
             $this->whereIn('id', $idsToDelete)->delete();
+
+            DashboardStats::invalidate();
         }
     }
 
@@ -90,18 +93,29 @@ class AssetResourceMappingRepository extends Repository
 
     public function deleteCategoryAssetMappings(int $categoryId, string $relatedField): void
     {
-        $mappingsToDelete = $this->where('category_id', $categoryId)
+        $deleted = $this->where('category_id', $categoryId)
             ->where('related_field', $relatedField)
             ->delete();
+
+        if ($deleted > 0) {
+            DashboardStats::invalidate();
+        }
     }
 
     public function deleteProductAssetMappings(int $productId, string $relatedField): void
     {
-        $mappingsToDelete = $this->where('product_id', $productId)
+        $deleted = $this->where('product_id', $productId)
             ->where('related_field', $relatedField)
             ->delete();
+
+        if ($deleted > 0) {
+            DashboardStats::invalidate();
+        }
     }
 
+    /**
+     * Batches by id so a large mapping table never holds one giant lock; `DELETE ... LIMIT` is not portable to PostgreSQL.
+     */
     public function deleteOrphanedMappings(string $type, array $liveCodes): void
     {
         do {
@@ -115,6 +129,8 @@ class AssetResourceMappingRepository extends Repository
             }
 
             $this->whereIn('id', $ids)->delete();
+
+            DashboardStats::invalidate();
         } while (true);
     }
 }
