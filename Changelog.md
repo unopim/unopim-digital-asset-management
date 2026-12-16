@@ -1,5 +1,11 @@
 # CHANGELOG for unopim-digital-asset-management
 
+## Version 3.1.2
+
+### Security
+
+* Updated the frontend dependency lockfile to address published security advisories.
+
 ## Version 3.1.1
 
 ### Bug Fixes
