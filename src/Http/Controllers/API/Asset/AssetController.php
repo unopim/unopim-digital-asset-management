@@ -331,9 +331,12 @@ class AssetController extends Controller
             }
 
             $disk = Directory::getAssetDisk();
-            Storage::disk($disk)->delete($asset->path);
+            $oldPath = $asset->path;
             $originalName = $file->getClientOriginalName();
             $uniqueFileName = $this->generateUniqueFileName($directoryPath, $originalName);
+
+            AssetHelper::clearImageRenderCache($disk, $oldPath, sprintf('%s/%s', $directoryPath, $uniqueFileName));
+            Storage::disk($disk)->delete($oldPath);
 
             $localFilePath = $file->getRealPath();
             $metaData = $this->metadataExtractionService->extractMetadata($localFilePath, disk: 'local', originalFileName: $originalName);

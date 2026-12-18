@@ -198,6 +198,46 @@ it('dispatches AI tagging on a reupload via the api', function () {
     });
 });
 
+it('invalidates cached image renders when reuploading the same filename', function (): void {
+    $storage = Storage::disk(Directory::getAssetDisk());
+    $directory = Directory::factory()->create(['name' => 'RenderReupload', 'parent_id' => null]);
+    $initialPath = 'assets/RenderReupload/photo.png';
+    $storage->put($initialPath, 'original image');
+    $asset = Asset::factory()->create([
+        'file_name' => 'photo.png', 'mime_type' => 'image/png', 'extension' => 'png',
+        'file_type' => 'image', 'path' => $initialPath,
+    ]);
+    $asset->directories()->attach($directory->id);
+
+    $expectedPaths = ['assets/RenderReupload/photo(1).png', $initialPath];
+
+    foreach ($expectedPaths as $expectedPath) {
+        $path = $asset->path;
+        $cachedPaths = ['thumbnails/'.$path, 'preview/320/'.$path, 'preview/640/'.$path];
+
+        foreach ($cachedPaths as $cachedPath) {
+            $storage->put($cachedPath, 'old render');
+        }
+
+        if ($expectedPath === $initialPath) {
+            $storage->put('thumbnails/'.$initialPath, 'render left by an earlier replacement');
+        }
+
+        $this->withHeaders($this->headers)
+            ->post(route('admin.api.dam.assets.reUpload'), [
+                'file'     => UploadedFile::fake()->image('photo.png', 100, 100),
+                'asset_id' => $asset->id,
+            ])->assertStatus(201);
+
+        $asset->refresh();
+        expect($asset->path)->toBe($expectedPath);
+        $storage->assertExists($expectedPath);
+        $storage->assertMissing($cachedPaths);
+    }
+
+    $storage->assertMissing(['thumbnails/'.$initialPath, 'preview/320/'.$initialPath, 'preview/640/'.$initialPath]);
+});
+
 it('deletes an asset via the api destroy endpoint', function () {
     $disk = Directory::getAssetDisk();
     $path = 'assets/Root/api-destroy.png';
