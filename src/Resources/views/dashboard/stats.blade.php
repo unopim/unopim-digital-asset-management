@@ -120,8 +120,6 @@
                                 class="flex items-center gap-2 text-sm transition-opacity"
                                 @if ($type['count'] > 0)
                                     :class="{ 'opacity-40': active && active !== '{{ $type['type'] }}' }"
-                                    @mouseenter="show('{{ $type['type'] }}')"
-                                    @mouseleave="hide"
                                 @endif
                             >
                                 <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $meta['color'] }}"></span>
