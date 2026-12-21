@@ -1474,11 +1474,7 @@ class AssetController extends Controller
 
     private function clearAssetCache(string $path, string $disk, ?int $assetId = null): void
     {
-        Storage::disk($disk)->delete('thumbnails/'.$path);
-
-        foreach (Storage::disk($disk)->directories('preview') as $sizeDir) {
-            Storage::disk($disk)->delete($sizeDir.'/'.$path);
-        }
+        AssetHelper::clearImageRenderCache($disk, $path);
 
         if ($assetId !== null) {
             foreach (['jpg', 'png', 'gif', 'webp'] as $ext) {

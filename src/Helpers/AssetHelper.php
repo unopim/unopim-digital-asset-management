@@ -208,6 +208,23 @@ class AssetHelper
         }
     }
 
+    /**
+     * Delete stored thumbnails and previews for the given asset paths.
+     */
+    public static function clearImageRenderCache(string $disk, string ...$paths): void
+    {
+        $storage = Storage::disk($disk);
+        $previewDirectories = $storage->directories('preview');
+
+        foreach ($paths as $path) {
+            $storage->delete('thumbnails/'.$path);
+
+            foreach ($previewDirectories as $directory) {
+                $storage->delete($directory.'/'.$path);
+            }
+        }
+    }
+
     public static function getPreviewUrl(string $path, ?int $size = null): string
     {
         $previewUrl = route('admin.dam.file.preview', [
