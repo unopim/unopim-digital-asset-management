@@ -1,6 +1,6 @@
 # CHANGELOG for unopim-digital-asset-management
 
-## Version 3.1.2
+## Unreleased
 
 ### Features & Enhancements
 
@@ -18,6 +18,12 @@
 * Delete-action import rows that match no asset, or an asset with linked resources, are now reported instead of being skipped silently.
 * Asset export now streams records instead of loading the whole library into memory.
 * Fixed an unhandled 500 error when referencing a non-existent asset property, now correctly returning a 404.
+
+## Version 3.1.2
+
+### Security
+
+* Updated the frontend dependency lockfile to address published security advisories.
 
 ## Version 3.1.1
 
