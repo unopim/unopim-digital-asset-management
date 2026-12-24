@@ -83,7 +83,7 @@ class Exporter extends AbstractExporter
                 'file_name'  => $rowData['file_name'],
                 'tags'       => implode(', ', array_column($rowData['tags'] ?? [], 'name')),
                 'properties' => $this->propertiesFor($rowData),
-                'file_type'  => $rowData['file_type'],
+                'file_type'  => $this->fileTypeFor((string) $rowData['file_type']),
                 'file_size'  => $rowData['file_size'],
                 'mime_type'  => $rowData['mime_type'],
                 'extension'  => $rowData['extension'],
@@ -193,8 +193,42 @@ class Exporter extends AbstractExporter
         return array_values(array_unique($ids));
     }
 
+    /**
+     * With "Use Labels", the header row carries readable column names instead of the column codes.
+     *
+     * @return array<string, string>
+     */
     protected function getHeaderLabels(): array
     {
-        return $this->validColumnNames;
+        if (! $this->usesLabels()) {
+            return [];
+        }
+
+        $labels = [];
+
+        foreach ($this->validColumnNames as $column) {
+            $labels[$column] = trans('dam::app.data-transfer.exporters.assets.columns.'.str_replace('_', '-', $column));
+        }
+
+        return $labels;
+    }
+
+    /**
+     * With "Use Labels", the file type is written as its readable name; a type without one keeps its code.
+     */
+    protected function fileTypeFor(string $fileType): string
+    {
+        if (! $this->usesLabels() || $fileType === '') {
+            return $fileType;
+        }
+
+        $key = 'dam::app.data-transfer.exporters.assets.filters.file-types.'.$fileType;
+
+        return trans()->has($key) ? trans($key) : $fileType;
+    }
+
+    protected function usesLabels(): bool
+    {
+        return ($this->getFilters()['use_labels'] ?? '0') !== '0';
     }
 }

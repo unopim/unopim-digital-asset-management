@@ -6,6 +6,8 @@
     'readonly'    => false
 ])
 
+@include('dam::components.download-script')
+
 <v-asset-field
     name="{{ $name }}"
     asset-values="{{ (is_array($assetValues) ? implode(',', $assetValues) : $assetValues) }}"
@@ -294,9 +296,7 @@
                 },
 
                 download() {
-                    let downloadLink = `{{ route('admin.dam.assets.download', ':id') }}`.replace(':id', this.asset.id);
-
-                    window.open(downloadLink, '_self');
+                    window.damDownloadAsset(this, this.asset.id);
                 },
 
                 preview() {

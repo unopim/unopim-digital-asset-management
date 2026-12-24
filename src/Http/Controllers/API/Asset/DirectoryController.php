@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Webkul\DAM\Enums\EventType;
 use Webkul\DAM\Http\Requests\DirectoryRequest;
 use Webkul\DAM\Jobs\DeleteDirectory as DeleteDirectoryJob;
+use Webkul\DAM\Models\Directory;
 use Webkul\DAM\Repositories\DirectoryRepository;
 use Webkul\DAM\Repositories\DirectoryRolePermissionRepository;
 use Webkul\DAM\Services\DirectoryPermissionService;
@@ -71,6 +72,8 @@ class DirectoryController
 
     private function autoGrantToCreator(int $directoryId): void
     {
+        $this->permissionService->grantToCurrentApiKey($directoryId);
+
         $admin = auth()->guard('admin')->user() ?? auth()->guard('api')->user();
 
         if (! $admin) {
@@ -89,6 +92,20 @@ class DirectoryController
 
         $this->permissionRepository->addDirectoryToRole($role->id, $directoryId);
         $this->permissionService->flush();
+    }
+
+    /**
+     * Deleting a directory deletes everything below it, so every descendant must be accessible too.
+     */
+    private function canAccessDescendants(int $directoryId): bool
+    {
+        if ($this->permissionService->bypass()) {
+            return true;
+        }
+
+        $descendantIds = Directory::descendantsOf($directoryId)->pluck('id')->all();
+
+        return array_diff($descendantIds, $this->permissionService->directlyGrantedIds()) === [];
     }
 
     public function getDirectory(int $id): JsonResponse
@@ -180,8 +197,17 @@ class DirectoryController
             ], 403);
         }
 
+        if (! $this->canAccessDescendants($id)) {
+            return new JsonResponse([
+                'success' => false,
+                'message' => trans('dam::app.admin.permissions.unauthorized'),
+            ], 403);
+        }
+
         try {
-            $parentDirectory = $directory->parent()->with(['children', 'assets'])->get()?->first();
+            $parentDirectory = $directory->parent_id
+                ? $this->directoryRepository->getDirectoryTree($directory->parent_id)
+                : null;
 
             $requestAction = $this->start(EventType::DELETE_DIRECTORY->value);
 

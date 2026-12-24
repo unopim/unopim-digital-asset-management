@@ -11,7 +11,7 @@ class AssetFactory extends Factory
 
     public function definition(): array
     {
-        $fileName = fake()->name().'.jpg';
+        $fileName = fake()->unique()->name().'.jpg';
 
         return [
             'file_name' => $fileName,

@@ -9,6 +9,7 @@ use Webkul\DAM\DataGrids\Asset\PickerDataGrid;
 use Webkul\DAM\Helpers\AssetHelper;
 use Webkul\DAM\Repositories\AssetRepository;
 use Webkul\DAM\Services\DirectoryPermissionService;
+use Webkul\DAM\Support\AssetIds;
 
 class AssetPickerController extends Controller
 {
@@ -26,14 +27,10 @@ class AssetPickerController extends Controller
 
     public function fetchAssets(): JsonResponse
     {
-        $assetIds = request()->get('assetIds') ?? '';
+        $assetIds = AssetIds::parse(request()->input('assetIds'));
 
-        if (empty($assetIds)) {
+        if ($assetIds === []) {
             return response()->json([]);
-        }
-
-        if (is_string($assetIds)) {
-            $assetIds = str_contains($assetIds, ',') ? explode(',', $assetIds) : [$assetIds];
         }
 
         $query = $this->assetRepository->getModel()->newQuery()->whereIn('id', $assetIds);
@@ -47,7 +44,7 @@ class AssetPickerController extends Controller
             );
         }
 
-        $position = array_flip(array_values(array_unique(array_map(fn ($id): string => trim((string) $id), $assetIds))));
+        $position = array_flip(array_map(strval(...), $assetIds));
 
         $assets = $query->get()->sortBy(
             fn (Asset $asset): int => $position[(string) $asset->id] ?? PHP_INT_MAX

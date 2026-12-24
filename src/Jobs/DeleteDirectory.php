@@ -9,6 +9,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Webkul\DAM\Enums\EventType;
+use Webkul\DAM\Helpers\DashboardStats;
 use Webkul\DAM\Models\Asset;
 use Webkul\DAM\Models\Directory as ModelDirectory;
 use Webkul\DAM\Repositories\DirectoryRepository;
@@ -95,5 +96,7 @@ class DeleteDirectory implements ShouldQueue
         });
 
         $directoryRepository->deleteDirectoryWithStorage($rootPath);
+
+        DashboardStats::invalidate();
     }
 }

@@ -96,7 +96,10 @@ it('creates category asset mappings using common additional data', function () {
         ->with($assets, 11, 'icon')
         ->andReturn([]);
 
-    (new CategoryListener($assetRepo, $categoryFieldRepo, $mappingRepo))->afterUpdateOrCreate($category);
+    $dispatched = Mockery::mock();
+    $dispatched->shouldReceive('fresh')->once()->andReturn($category);
+
+    (new CategoryListener($assetRepo, $categoryFieldRepo, $mappingRepo))->afterUpdateOrCreate($dispatched);
 });
 
 it('deletes category asset mappings when value is missing', function () {
@@ -120,5 +123,8 @@ it('deletes category asset mappings when value is missing', function () {
         ->once()
         ->with(99, 'icon');
 
-    (new CategoryListener($assetRepo, $categoryFieldRepo, $mappingRepo))->afterUpdateOrCreate($category);
+    $dispatched = Mockery::mock();
+    $dispatched->shouldReceive('fresh')->once()->andReturn($category);
+
+    (new CategoryListener($assetRepo, $categoryFieldRepo, $mappingRepo))->afterUpdateOrCreate($dispatched);
 });

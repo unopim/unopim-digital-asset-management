@@ -3,8 +3,10 @@
 namespace Webkul\DAM\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Webkul\Admin\Http\Requests\MassDestroyRequest;
 use Webkul\DAM\Enums\EventType;
 use Webkul\DAM\Http\Controllers\Concerns\StreamsZipDownload;
@@ -327,15 +329,6 @@ class DirectoryController
         ]);
     }
 
-    public function copy(Request $request): JsonResponse
-    {
-
-        return new JsonResponse([
-            'message' => trans('dam::app.admin.dam.index.directory.copy-success'),
-            'data'    => null,
-        ]);
-    }
-
     public function copyStructure(Request $request): JsonResponse
     {
         $request->validate(
@@ -412,7 +405,11 @@ class DirectoryController
         }
     }
 
-    public function downloadArchive(int $id)
+    /**
+     * Stream a ZIP of the directory subtree. AJAX callers get a JSON pre-check
+     * (422 with a message when empty, 200 when ready) so the page never reloads.
+     */
+    public function downloadArchive(Request $request, int $id): JsonResponse|RedirectResponse|StreamedResponse
     {
         if (! $this->permissionService->canAccess($id)) {
             abort(403, trans('dam::app.admin.permissions.unauthorized'));
@@ -427,7 +424,17 @@ class DirectoryController
             ->whereHas('directories', fn ($q) => $q->whereBetween('_lft', [$directory->_lft, $directory->_rgt]));
 
         if (! $subtreeQuery->exists()) {
-            return back()->with('error', trans('dam::app.admin.dam.index.directory.empty-directory'));
+            $message = trans('dam::app.admin.dam.index.directory.empty-directory');
+
+            if ($request->expectsJson()) {
+                return new JsonResponse(['message' => $message], 422);
+            }
+
+            return back()->with('error', $message);
+        }
+
+        if ($request->expectsJson()) {
+            return new JsonResponse(['downloadable' => true]);
         }
 
         $zipName = sprintf('%s.zip', $directory->name);
@@ -484,7 +491,7 @@ class DirectoryController
         );
 
         $request->validate([
-            'directory_id' => 'required|exists:dam_directories,id',
+            'directory_id' => 'required|integer|exists:dam_directories,id',
             'paths'        => 'required|array|min:1',
             'paths.*'      => 'string|max:500',
         ]);

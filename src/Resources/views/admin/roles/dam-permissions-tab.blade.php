@@ -1,7 +1,9 @@
 @if ($damEnabled)
     <div
         id="dam-directory-permissions-tab"
-        v-if="permission_type == 'custom' || selected_permission_type == 'custom'"
+        @if (! $isApiKey)
+            v-if="permission_type == 'custom' || selected_permission_type == 'custom'"
+        @endif
         class="flex flex-col gap-2 flex-1 max-xl:flex-auto"
         data-inherit-children="{{ $inheritChildren ? '1' : '0' }}"
         data-explicit-grants="{{ json_encode($grantedIds) }}"
@@ -28,10 +30,10 @@
                 @lang('dam::app.admin.permissions.title')
             </p>
             <p class="text-sm text-gray-600 dark:text-slate-300 mb-4">
-                @lang('dam::app.admin.permissions.tab-subtitle')
+                @lang($isApiKey ? 'dam::app.admin.permissions.api-key-subtitle' : 'dam::app.admin.permissions.tab-subtitle')
             </p>
 
-            <label class="flex items-center gap-2 cursor-pointer mb-4 select-none">
+            <label class="relative flex items-center gap-2 cursor-pointer mb-4 select-none">
                 <input
                     type="checkbox"
                     id="dam-all-directories-toggle"
@@ -46,7 +48,7 @@
                 </span>
             </label>
 
-            <label class="flex items-center gap-2 cursor-pointer mb-4 select-none" id="dam-inherit-children-label">
+            <label class="relative flex items-center gap-2 cursor-pointer mb-4 select-none" id="dam-inherit-children-label">
                 <input
                     type="checkbox"
                     id="dam-inherit-children-toggle"
